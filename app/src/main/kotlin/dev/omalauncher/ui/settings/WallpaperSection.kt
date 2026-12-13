@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
+import dev.omalauncher.theme.HomeWallpaper
 import dev.omalauncher.theme.OmarchyTheme
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.WallpaperPick
@@ -223,6 +224,7 @@ private fun ImageStrip(
     var changed by remember { mutableIntStateOf(0) }
     val images = remember(theme, store.background, changed) { theme.backgrounds() }
     val picked = store.imageOn(place)
+    val systemWallpaper = runtime.style.style[Style.SYSTEM_WALLPAPER]
     var removing by remember { mutableStateOf<File?>(null) }
     val context = LocalContext.current
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -239,10 +241,15 @@ private fun ImageStrip(
         contentPadding = PaddingValues(horizontal = PanelPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (place == WallpaperPlace.Home) {
+            item(key = "system") {
+                SystemWallpaperTile(selected = systemWallpaper) { runtime.style.update { it.with(Style.SYSTEM_WALLPAPER, true) } }
+            }
+        }
         items(images, key = { it.path }) { file ->
             Thumbnail(
                 file,
-                selected = file == picked,
+                selected = !(place == WallpaperPlace.Home && systemWallpaper) && file == picked,
                 modifier = Modifier.width(120.dp).aspectRatio(16f / 10f),
                 onClick = { onPick(file) },
                 onLongClick = if (theme.isExtraBackground(file)) ({ removing = file }) else null,
@@ -259,6 +266,18 @@ private fun ImageStrip(
             ) {
                 BasicText("[ ${stringResource(R.string.style_add_image)} ]", style = Mono.copy(color = Palette.accent))
             }
+        }
+    }
+    if (place == WallpaperPlace.Home) {
+        val wallpaperHint =
+            when (store.systemWallpaperHint) {
+                HomeWallpaper.Hint.OtherShown -> R.string.style_system_wallpaper_showing
+                HomeWallpaper.Hint.OtherCovered -> R.string.style_system_wallpaper_covered
+                HomeWallpaper.Hint.StaticShown -> R.string.style_system_wallpaper_static
+                null -> null
+            }
+        if (wallpaperHint != null) {
+            BasicText(stringResource(wallpaperHint), Modifier.padding(top = 4.dp, bottom = 4.dp), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
         }
     }
     removing?.let { file ->
@@ -319,4 +338,21 @@ private fun Still(
 ) {
     val still by produceState<File?>(null, spec.file, spec.stamp, Palette.current) { value = runtime.widgets.wallpaperStill(spec) ?: value }
     still?.let { FileImage(it, modifier) }
+}
+
+@Composable
+private fun SystemWallpaperTile(
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier
+            .width(120.dp)
+            .aspectRatio(16f / 10f)
+            .frame(2.dp, if (selected) Palette.accent else Color.Transparent, Palette.surface, radius = 12.dp)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(stringResource(R.string.style_system_wallpaper), style = Mono.copy(color = Palette.accent))
+    }
 }

@@ -175,4 +175,8 @@
     <string name="gestures_swipe_down_right">geser ke bawah, sisi kanan</string>
     <string name="gestures_same">sama dengan geser ke bawah</string>
     <string name="gestures_app">aplikasi…</string>
+    <string name="style_system_wallpaper">wallpaper sistem</string>
+    <string name="style_system_wallpaper_showing">menampilkan wallpaper hidup android</string>
+    <string name="style_system_wallpaper_covered">android punya wallpaper hidup; nyalakan ini untuk menampilkannya</string>
+    <string name="style_system_wallpaper_static">tidak ada wallpaper hidup, jadi gambar tema tetap</string>
 </resources>

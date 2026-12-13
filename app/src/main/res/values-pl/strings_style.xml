@@ -217,4 +217,8 @@
     <string name="gestures_swipe_down_right">przesunięcie w dół, prawa połowa</string>
     <string name="gestures_same">jak przesunięcie w dół</string>
     <string name="gestures_app">aplikacja…</string>
+    <string name="style_system_wallpaper">tapeta systemowa</string>
+    <string name="style_system_wallpaper_showing">widać animowaną tapetę androida</string>
+    <string name="style_system_wallpaper_covered">android ma animowaną tapetę; włącz to, żeby ją pokazać</string>
+    <string name="style_system_wallpaper_static">nie ustawiono animowanej tapety, więc zostaje obraz motywu</string>
 </resources>

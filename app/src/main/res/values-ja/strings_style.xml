@@ -175,4 +175,8 @@
     <string name="gestures_swipe_down_right">下にスワイプ（右半分）</string>
     <string name="gestures_same">「下にスワイプ」と同じ</string>
     <string name="gestures_app">アプリ…</string>
+    <string name="style_system_wallpaper">システムの壁紙</string>
+    <string name="style_system_wallpaper_showing">android のライブ壁紙を表示しています</string>
+    <string name="style_system_wallpaper_covered">android にライブ壁紙があります。オンにすると表示されます</string>
+    <string name="style_system_wallpaper_static">ライブ壁紙がないので、テーマの画像のままです</string>
 </resources>

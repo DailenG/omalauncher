@@ -181,4 +181,8 @@
     <string name="gestures_swipe_down_right">свайп вниз, правая половина</string>
     <string name="gestures_same">как свайп вниз</string>
     <string name="gestures_app">приложение…</string>
+    <string name="style_system_wallpaper">системные обои</string>
+    <string name="style_system_wallpaper_showing">показаны живые обои android</string>
+    <string name="style_system_wallpaper_covered">у android живые обои; включите это, чтобы их видеть</string>
+    <string name="style_system_wallpaper_static">живые обои не заданы, остаётся изображение темы</string>
 </resources>

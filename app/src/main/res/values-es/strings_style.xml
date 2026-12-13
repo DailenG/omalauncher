@@ -179,4 +179,8 @@
     <string name="gestures_swipe_down_right">deslizar hacia abajo, mitad derecha</string>
     <string name="gestures_same">igual que deslizar hacia abajo</string>
     <string name="gestures_app">una app…</string>
+    <string name="style_system_wallpaper">fondo del sistema</string>
+    <string name="style_system_wallpaper_showing">mostrando el fondo animado de android</string>
+    <string name="style_system_wallpaper_covered">android tiene un fondo animado; actívalo para verlo</string>
+    <string name="style_system_wallpaper_static">no hay un fondo animado, así que se queda la imagen del tema</string>
 </resources>

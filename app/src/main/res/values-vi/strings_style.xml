@@ -211,4 +211,8 @@
     <string name="gestures_swipe_down_right">vuốt xuống, nửa phải</string>
     <string name="gestures_same">giống vuốt xuống</string>
     <string name="gestures_app">một ứng dụng…</string>
+    <string name="style_system_wallpaper">hình nền hệ thống</string>
+    <string name="style_system_wallpaper_showing">đang hiện hình nền động của android</string>
+    <string name="style_system_wallpaper_covered">android có hình nền động; bật mục này để hiện</string>
+    <string name="style_system_wallpaper_static">chưa đặt hình nền động, nên ảnh chủ đề vẫn ở đó</string>
 </resources>

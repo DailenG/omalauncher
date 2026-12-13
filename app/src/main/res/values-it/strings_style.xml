@@ -179,4 +179,8 @@
     <string name="gestures_swipe_down_right">scorri verso il basso, metà destra</string>
     <string name="gestures_same">come “scorri verso il basso”</string>
     <string name="gestures_app">un’app…</string>
+    <string name="style_system_wallpaper">sfondo di sistema</string>
+    <string name="style_system_wallpaper_showing">mostra lo sfondo animato di android</string>
+    <string name="style_system_wallpaper_covered">android ha uno sfondo animato; attivalo per vederlo</string>
+    <string name="style_system_wallpaper_static">nessuno sfondo animato impostato, resta l\'immagine del tema</string>
 </resources>
