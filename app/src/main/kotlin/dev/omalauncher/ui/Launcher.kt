@@ -67,8 +67,8 @@ fun LauncherRoot(
 ) {
     state.bindScope()
     val ready = runtime.launcherReady
-    // With our live wallpaper active the window is transparent and Android draws the wallpaper behind it.
-    val showOwnBackground = !ready || !runtime.themes.liveWallpaperActive
+    // Setup paints a solid color. On home, a clear window lets Android's wallpaper show through.
+    val showOwnBackground = !ready || runtime.themes.drawsThemeImage
     Box(
         Modifier
             .fillMaxSize()
@@ -119,7 +119,10 @@ private fun DesktopScreen(
         }
     }
 
-    if (!runtime.themes.liveWallpaperActive) {
+    // False for our live wallpaper, and for any live wallpaper when home.system-wallpaper is on.
+    // Tiles stay a flat tint (Palette.glass): another app's live wallpaper can't be sampled, so
+    // there is no frost blur of the theme image to fall back from. A static wallpaper still draws.
+    if (runtime.themes.drawsThemeImage) {
         runtime.themes.wallpaper?.let { bmp ->
             // Read while drawing, so swiping pages only redraws this.
             Canvas(Modifier.fillMaxSize()) {

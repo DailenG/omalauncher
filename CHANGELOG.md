@@ -6,6 +6,12 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
+- Home can show another app's live wallpaper instead of painting the theme
+  image over it. Turn it on under Style → background → system wallpaper, or
+  set `home.system-wallpaper` in `style.toml`. Off by default. This app's own
+  live wallpaper is unchanged, and a static system wallpaper stays behind the
+  theme image. Tiles keep their glass tint over a live wallpaper, since its
+  pixels can't be read.
 - The Omarchy screensaver plays `~/.config/omarchy/branding/screensaver.txt`,
   seeded with the logo (edit it from Linux; delete it to restore the logo).
   Block characters render crisply, with a 24dp edge margin.
