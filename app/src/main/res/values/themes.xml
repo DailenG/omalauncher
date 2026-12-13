@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The home screen shows the Android wallpaper through a transparent window. -->
+    <!-- Home can show the Android wallpaper through a transparent window; see home.system-wallpaper. -->
     <style name="Theme.Omalauncher" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowShowWallpaper">true</item>

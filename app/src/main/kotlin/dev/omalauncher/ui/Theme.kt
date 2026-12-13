@@ -206,7 +206,11 @@ val PanelGap: Dp get() = LauncherStyle.style[Style.SCREEN_GAPS_OUT].toFloat().dp
 /** The widest a column of text and rows gets on a big screen: the bar beside landscape home, text-heavy panels. */
 val ReadingWidth = 640.dp
 
-/** A home-screen surface over the wallpaper: tiles, the prompt bar, the rails; outlined as focused while [focused]. */
+/**
+ * A home-screen surface over the wallpaper: tiles, the prompt bar, the rails; outlined as focused while [focused].
+ * The fill is a flat glass tint. When another app's live wallpaper is showing, that tint is the frost fallback:
+ * its pixels can't be read, so nothing blurs the theme image over it.
+ */
 fun Modifier.tile(focused: Boolean = false): Modifier =
     frame(
         if (focused) LauncherStyle.focusWidth else LauncherStyle.borderWidth,

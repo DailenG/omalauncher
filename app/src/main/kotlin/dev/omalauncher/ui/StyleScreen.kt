@@ -253,16 +253,20 @@ private fun BackgroundSection(
                 style = Mono.copy(color = Palette.green),
             )
         } else {
+            // Still offered when another app's live wallpaper is set: this switches to ours.
             BasicText("[ use as android wallpaper + system colors ]", style = Mono.copy(color = Palette.accent))
         }
     }
+    Flag("system wallpaper", "shown", "theme", style, Style.SYSTEM_WALLPAPER)
+    store.systemWallpaperHint?.let { OptionHint(it, Modifier.padding(bottom = 4.dp)) }
     Flag("wallpaper screensaver", "on", "off", style, Style.WALLPAPER_SCREENSAVER)
     if (store.liveWallpaperActive) {
         Stepper("position", style, Style.WALLPAPER_SCREENSAVER_POSITION, step = 0.1, unit = "")
         Stepper("size", style, Style.WALLPAPER_SCREENSAVER_SIZE, step = 0.1, unit = "")
         Stepper("dim", style, Style.WALLPAPER_SCREENSAVER_DIM, step = 0.05, unit = "")
     } else {
-        OptionHint("needs the live wallpaper", Modifier.padding(bottom = 4.dp))
+        // Another app's live wallpaper doesn't take these; they configure ours.
+        OptionHint("needs omalauncher's live wallpaper", Modifier.padding(bottom = 4.dp))
     }
 }
 

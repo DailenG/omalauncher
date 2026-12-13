@@ -25,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -165,13 +166,44 @@ class ThemeStore(
             .onSuccess { Palette.apply(it) }
     }
 
-    /** Whether our live wallpaper is the Android wallpaper; the launcher then shows it instead of drawing its own. */
-    var liveWallpaperActive by mutableStateOf(false)
-        private set
+    /**
+     * What Android's wallpaper is, as far as home cares. Our own live wallpaper
+     * is [HomeWallpaper.Kind.OwnLive]; see [liveWallpaperActive].
+     */
+    private var wallpaperKind by mutableStateOf(HomeWallpaper.Kind.Static)
+
+    /** Whether our live wallpaper is the Android wallpaper. Home then leaves the window clear and the service draws the theme. */
+    val liveWallpaperActive get() = wallpaperKind == HomeWallpaper.Kind.OwnLive
+
+    /** Home paints the theme image. False leaves the window clear so the system wallpaper shows through. */
+    val drawsThemeImage get() = decision().drawTheme
+
+    /** Page offsets go to the system wallpaper, because that's what's visible. */
+    val forwardsWallpaperOffsets get() = decision().forwardOffsets
+
+    /** Under the system-wallpaper flag in the Style screen, or null when nothing needs saying. */
+    val systemWallpaperHint get() = decision().hint
+
+    private fun decision() = HomeWallpaper.decide(wallpaperKind, style.style[Style.SYSTEM_WALLPAPER])
 
     suspend fun refreshLiveWallpaper() {
-        liveWallpaperActive = WallpaperManager.getInstance(context).wallpaperInfo?.packageName == context.packageName
-        if (!liveWallpaperActive && wallpaper == null) wallpaper = decodeWallpaper(background)
+        val info = WallpaperManager.getInstance(context).wallpaperInfo
+        wallpaperKind = HomeWallpaper.kind(info?.packageName, context.packageName)
+        syncWallpaperBitmap()
+    }
+
+    /**
+     * Keeps a decoded theme image only while home paints one. Checked again after
+     * the decode: the flag or the wallpaper can change while it's in flight.
+     */
+    private suspend fun syncWallpaperBitmap() {
+        if (!drawsThemeImage) {
+            wallpaper = null
+            return
+        }
+        if (wallpaper != null) return
+        val decoded = decodeWallpaper(background)
+        if (drawsThemeImage) wallpaper = decoded
     }
 
     private suspend fun decodeWallpaper(file: File?) = file?.let { withContext(Dispatchers.IO) { decodeForScreen(it, context)?.asImageBitmap() } }
@@ -211,9 +243,12 @@ class ThemeStore(
         // On reload a different background may replace one already showing; it stays up until the new one is decoded.
         val stale = wallpaper != null && bg != background
         background = bg
-        // Decodes the wallpaper on first load, unless ours is the live one.
+        // Decodes the wallpaper on first load, unless the system wallpaper is what's showing.
         refreshLiveWallpaper()
-        if (stale && !liveWallpaperActive) wallpaper = decodeWallpaper(bg)
+        if (stale && drawsThemeImage) {
+            val decoded = decodeWallpaper(bg)
+            if (drawsThemeImage) wallpaper = decoded
+        }
     }
 
     /** After a new release was downloaded: its themes, templates and configs. */
@@ -246,6 +281,11 @@ class ThemeStore(
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    init {
+        // The flag can flip while a live wallpaper is already set; the bitmap has to follow.
+        StyleStore.changeListeners.add { scope.launch { syncWallpaperBitmap() } }
+    }
 
     /** Single-theme fetches by theme name; each resolves to why it failed, or null. Main thread only. */
     private val prefetches = HashMap<String, Deferred<String?>>()
@@ -437,8 +477,9 @@ class ThemeStore(
 
     private suspend fun showBackground(file: File?) {
         background = file
-        // With the live wallpaper active, the launcher is transparent and needs no copy of its own.
-        wallpaper = if (liveWallpaperActive) null else decodeWallpaper(file)
+        // No copy of our own while the system wallpaper is what's showing.
+        val decoded = if (drawsThemeImage) decodeWallpaper(file) else null
+        wallpaper = if (drawsThemeImage) decoded else null
         if (file != null && isLinux()) withContext(Dispatchers.IO) { guest.linkBackground(file) }
         changeListeners.forEach { it() }
     }

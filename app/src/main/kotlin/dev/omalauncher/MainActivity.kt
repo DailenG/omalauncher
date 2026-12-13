@@ -43,11 +43,23 @@ class MainActivity : ComponentActivity() {
     private var idle: Job? = null
     private var swallowing = false
     private var powerReceiverRegistered = false
+    private var wallpaperReceiverRegistered = false
     private val powerReceiver =
         object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 updateKeepScreenOn()
                 if (!state.screensaver) armIdle()
+            }
+        }
+
+    /** WallpaperManager still broadcasts this when the component changes; nothing replaced it. */
+    @Suppress("DEPRECATION")
+    private fun wallpaperChangedAction() = Intent.ACTION_WALLPAPER_CHANGED
+
+    private val wallpaperReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                lifecycleScope.launch { runtime.themes.refreshLiveWallpaper() }
             }
         }
 
@@ -135,6 +147,16 @@ class MainActivity : ComponentActivity() {
         runtime.androidApps.checkShortcutAccess()
         // The user may have set or replaced the wallpaper while we were in the background.
         lifecycleScope.launch { runtime.themes.refreshLiveWallpaper() }
+        // A rotator can replace it while we're in front; onResume covers the one we missed while paused.
+        if (!wallpaperReceiverRegistered) {
+            ContextCompat.registerReceiver(
+                this,
+                wallpaperReceiver,
+                IntentFilter(wallpaperChangedAction()),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+            wallpaperReceiverRegistered = true
+        }
         if (!powerReceiverRegistered) {
             ContextCompat.registerReceiver(
                 this,
@@ -161,7 +183,11 @@ class MainActivity : ComponentActivity() {
             unregisterReceiver(powerReceiver)
             powerReceiverRegistered = false
         }
-    }
+        if (wallpaperReceiverRegistered) {
+            unregisterReceiver(wallpaperReceiver)
+            wallpaperReceiverRegistered = false
+            }
+        }
 
     private fun armIdle() {
         idle?.cancel()
