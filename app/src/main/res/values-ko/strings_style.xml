@@ -211,8 +211,6 @@
     <string name="gestures_swipe_down_right">아래로 스와이프, 오른쪽 절반</string>
     <string name="gestures_same">아래로 스와이프와 같음</string>
     <string name="gestures_app">앱…</string>
-    <string name="style_screens_wrap">전체 화면</string>
-    <string name="style_screens_inset">여백</string>
     <string name="style_system_wallpaper">시스템</string>
     <string name="style_system_wallpaper_showing">android의 라이브 배경화면을 표시 중</string>
     <string name="style_system_wallpaper_covered">android에 라이브 배경화면이 있습니다. 시스템을 고르면 보입니다</string>
