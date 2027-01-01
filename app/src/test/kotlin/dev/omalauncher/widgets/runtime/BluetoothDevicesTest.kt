@@ -36,7 +36,7 @@ class BluetoothDevicesTest {
                 device(null, "AA:BB:CC:DD:EE:04", connected = true),
             ).sortedWith(BluetoothDevices.compare)
         assertEquals(
-            listOf(null, "watch", "AirPods", "Zebra"),
+            listOf("watch", null, "AirPods", "Zebra"),
             sorted.map { (it.fields["name"] as? Str)?.v },
         )
         assertEquals(

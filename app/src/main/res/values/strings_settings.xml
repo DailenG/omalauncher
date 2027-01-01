@@ -55,7 +55,7 @@
     <string name="permissions_kept_calls">kept calls</string>
     <string name="permissions_kept_calls_uses">whatsapp, messenger and, without the call log, the phone\'s calls, from their notifications · on the phone only · off forgets them</string>
     <string name="permissions_bluetooth">bluetooth</string>
-    <string name="permissions_bluetooth_uses">your AirPods\' batteries and settings · AirPods widgets · agents with omalauncher airpods</string>
+    <string name="permissions_bluetooth_uses">your AirPods\' batteries and settings · AirPods widgets · agents with omalauncher airpods and omalauncher bluetooth</string>
     <string name="permissions_notifications_uses">linux while it runs, widgets that notify you</string>
     <string name="permissions_notification_access">notification access</string>
     <string name="permissions_notification_access_uses">notification dots, what\'s playing and do not disturb for widgets</string>

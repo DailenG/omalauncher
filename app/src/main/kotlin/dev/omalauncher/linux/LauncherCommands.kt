@@ -75,6 +75,7 @@ class LauncherCommands(
         if (only != null && only != CONNECTED) return PhoneAnswer.Usage("bluetooth: nothing, or connected")
         val d = bluetooth()
         if (!d.granted) return PhoneAnswer.Denied(NOT_ALLOWED.format("Bluetooth"))
+        if (!d.present) return PhoneAnswer.Error("this phone has no Bluetooth")
         if (!d.enabled) return PhoneAnswer.Error("Bluetooth is off")
         val v = withContext(Dispatchers.IO) { d.answer() }
         if (only == CONNECTED) {
