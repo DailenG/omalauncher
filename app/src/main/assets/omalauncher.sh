@@ -22,6 +22,12 @@ usage: omalauncher location       {lat, lon, accuracy (metres), time}, approxima
                                   off, anc, transparency, adaptive, next;
                                   conversation, oneBud, earDetection [on|off];
                                   adaptiveLevel <0-100>
+       omalauncher bluetooth     the phone's paired Bluetooth devices:
+                                  [{name, address, type, bondState, connected,
+                                  profiles, battery}], connected first, battery
+                                  null where unknown
+       omalauncher bluetooth connected
+                                  only the ones connected now
        omalauncher battery        {level, charging, status, plugged, saver,
                                   temp, voltage, health, technology, cycles}
        omalauncher environment    {pressure (hPa), altitude (m, from the
@@ -193,6 +199,7 @@ case $1 in
   ls) [ $# -le 2 ] || usage ;;
   calendar) [ $# -le 2 ] || usage ;;
   airpods) [ $# -le 3 ] || usage ;;
+  bluetooth) [ $# -le 2 ] && { [ $# -eq 1 ] || [ "$2" = connected ]; } || usage ;;
   notify) [ $# -ge 2 ] && [ $# -le 3 ] && [ -n "$2" ] || usage ;;
   share)
     [ $# -ge 2 ] || usage

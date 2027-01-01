@@ -121,10 +121,11 @@ internal object AgentGuide {
 
         ## The phone
 
-        The phone's approximate location, its calendar, the AirPods connected to it, its battery, what its
-        air pressure, light, temperature and humidity sensors read and the steps walked today are
-        `omalauncher location`, `omalauncher calendar [days]`, `omalauncher airpods`, `omalauncher battery`,
-        `omalauncher environment` and `omalauncher steps`
+        The phone's approximate location, its calendar, the AirPods connected to it, its paired Bluetooth
+        devices, its battery, what its air pressure, light, temperature and humidity sensors read and the
+        steps walked today are
+        `omalauncher location`, `omalauncher calendar [days]`, `omalauncher airpods`, `omalauncher bluetooth`,
+        `omalauncher battery`, `omalauncher environment` and `omalauncher steps`
         (JSON; `omalauncher --help` says more), where the launcher was allowed them.
         `omalauncher notify <title> [text]` puts a notification on the phone, to tell the user something they should
         know while away, such as a long task being done; `omalauncher share <file>...` opens Android's share sheet for files, to send them on

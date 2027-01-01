@@ -91,7 +91,7 @@ class OmalauncherScriptTest {
     }
 
     @Test fun wrongArgumentsGoToStderrAndExitTwo() {
-        for (args in listOf(arrayOf(), arrayOf("nope"), arrayOf("battery", "x"), arrayOf("notify"), arrayOf("notify", ""), arrayOf("share"), arrayOf("share", "missing.txt"))) {
+        for (args in listOf(arrayOf(), arrayOf("nope"), arrayOf("battery", "x"), arrayOf("bluetooth", "paired"), arrayOf("notify"), arrayOf("notify", ""), arrayOf("share"), arrayOf("share", "missing.txt"))) {
             val r = run(*args)
             assertEquals(args.joinToString(" "), 2, r.code)
             assertEquals("", r.out)
@@ -164,6 +164,15 @@ class OmalauncherScriptTest {
             assertEquals(args.joinToString(" "), 2, run(*args).code)
         }
         assertEquals("nothing went to the launcher", null, received)
+    }
+
+    @Test fun bluetoothTakesNothingOrConnected() {
+        for (args in listOf(arrayOf("bluetooth"), arrayOf("bluetooth", "connected"))) {
+            assertEquals(0, run(*args).code)
+            assertEquals(args, received)
+        }
+        assertEquals(2, run("bluetooth", "connected", "extra").code)
+        assertEquals(null, received)
     }
 
     @Test fun answersBecomeExitCodes() {
