@@ -114,6 +114,7 @@ object BackupContents {
                             "eye_size" to Float::class,
                             "hide_immersive" to Boolean::class,
                             "hidden_apps" to String::class,
+                            "eye_manual" to Boolean::class,
                         ),
                 ),
         )

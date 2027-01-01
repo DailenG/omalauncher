@@ -1,7 +1,9 @@
 package dev.omalauncher
 
 import dev.omalauncher.overlay.ChatHeadController
+import dev.omalauncher.overlay.ChatHeadEyeDetect
 import dev.omalauncher.overlay.ChatHeadEyes
+import dev.omalauncher.overlay.EyeDetection
 import dev.omalauncher.overlay.ChatHeadIcon
 import dev.omalauncher.overlay.ChatHeadStore
 import dev.omalauncher.overlay.ChatHeadVisibility
@@ -69,6 +71,7 @@ class ChatHeadService : Service(), ChatHeadController.ServiceHooks {
     private var autoHidden = false
     private var foregroundPackage: String? = null
     private var loadedIconKey: String? = null
+    private val eyeDetectionCache = HashMap<String, EyeDetection>()
 
     private val foregroundPoll =
         object : Runnable {
@@ -158,7 +161,7 @@ class ChatHeadService : Service(), ChatHeadController.ServiceHooks {
     override fun refreshAppearance() {
         val bubble = bubbleView
         val store = runtime.chatHead.store
-        bubble?.setEyes(store.eyesEnabled, store.eyeStyle)
+        bubble?.setEyes(store.eyesEnabled, store.eyeStyle, store.manualEyePlacement)
         loadAppIcon()
         main.removeCallbacks(foregroundPoll)
         main.post(foregroundPoll)
@@ -175,11 +178,20 @@ class ChatHeadService : Service(), ChatHeadController.ServiceHooks {
         Thread {
             val file = runCatching { ChatHeadIcon.resolve(rootfs, app, command) }.getOrNull()
             val bitmap: Bitmap? = file?.let { runCatching { decodeIcon(it, ICON_DECODE_PX) }.getOrNull() }
+            val detection = bitmap?.let { icon ->
+                val cacheKey = "${file?.path}:${file?.lastModified()}:${icon.width}x${icon.height}"
+                eyeDetectionCache[cacheKey] ?: runCatching {
+                    val pixels = IntArray(icon.width * icon.height)
+                    icon.getPixels(pixels, 0, icon.width, 0, 0, icon.width, icon.height)
+                    ChatHeadEyeDetect.detect(icon.width, icon.height, pixels)
+                }.getOrNull()?.also { eyeDetectionCache[cacheKey] = it }
+            }
+            android.util.Log.i("chathead", detection?.summary ?: "eyes: no icon to inspect")
             android.util.Log.i("chathead", "bubble icon app=$app file=${file?.path ?: "none"} decoded=${bitmap != null}")
             main.post {
                 if (loadedIconKey != key) return@post
                 if (bitmap == null) loadedIconKey = null
-                bubbleView?.setAppIcon(bitmap)
+                bubbleView?.setAppIcon(bitmap, detection)
             }
         }.start()
     }
