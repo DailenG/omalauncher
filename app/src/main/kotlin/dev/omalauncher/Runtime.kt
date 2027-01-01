@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import android.widget.Toast
+import dev.omalauncher.linux.HistoryCommands
 import dev.omalauncher.linux.LauncherCommands
 import dev.omalauncher.linux.PhoneCommands
 import dev.omalauncher.linux.AGENTS
@@ -86,6 +87,7 @@ import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.app
 import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.market.StoreLink
+import dev.omalauncher.widgets.runtime.AndroidPhoneHistory
 import dev.omalauncher.widgets.runtime.BluetoothDevices
 import dev.omalauncher.widgets.runtime.Dictation
 import dev.omalauncher.widgets.runtime.PhoneLocation
@@ -173,7 +175,7 @@ class Runtime(
 
     private val bluetoothDevices by lazy { BluetoothDevices(context) }
 
-    private val launcherCommands by lazy { LauncherCommands(steps, { widgets.airpods }, { bluetoothDevices }, { widgets.surroundings }, { computerLink }, { deviceSync }) }
+    private val launcherCommands by lazy { LauncherCommands(steps, { widgets.airpods }, { bluetoothDevices }, HistoryCommands(AndroidPhoneHistory(context)), { widgets.surroundings }, { computerLink }, { deviceSync }) }
 
     private val phoneBridge by lazy { PhoneBridge(context, proot, phoneCommands.all + launcherCommands.all, LauncherCommands.UNLISTED, scope) }
 

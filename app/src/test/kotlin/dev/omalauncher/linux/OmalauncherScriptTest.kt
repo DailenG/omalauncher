@@ -177,6 +177,33 @@ class OmalauncherScriptTest {
         assertEquals(null, received)
     }
 
+    @Test fun callsTakeACount() {
+        for (args in listOf(arrayOf("calls"), arrayOf("calls", "1"), arrayOf("calls", "500"))) {
+            assertEquals(args.joinToString(" "), 0, run(*args).code)
+            assertEquals(args.toList(), received)
+        }
+        received = null
+        for (args in listOf(arrayOf("calls", "0"), arrayOf("calls", "501"), arrayOf("calls", "ten"), arrayOf("calls", ""), arrayOf("calls", "5", "5"))) {
+            assertEquals(args.joinToString(" "), 2, run(*args).code)
+        }
+        assertEquals(null, received)
+    }
+
+    @Test fun smsTakesACountANumberOrAThread() {
+        for (words in listOf("sms", "sms 200", "sms 12345", "sms +4915123456789 5", "sms thread 7", "sms thread 7 200", "sms number 611", "sms number DHL 5")) {
+            val args = words.split(' ')
+            assertEquals(words, 0, run(*args.toTypedArray()).code)
+            assertEquals(args, received)
+        }
+        assertEquals(0, run("sms", "(555) 010-0123").code)
+        assertEquals(listOf("sms", "(555) 010-0123"), received)
+        received = null
+        for (words in listOf("sms 0", "sms 201", "sms 611", "sms 150 20", "sms DHL", "sms 12345 0", "sms 12345 5 5", "sms thread", "sms thread x", "sms thread 7 201", "sms thread 7 5 5", "sms number", "sms number +", "sms send 12345", "sms ")) {
+            assertEquals(words, 2, run(*words.split(' ').toTypedArray()).code)
+        }
+        assertEquals(null, received)
+    }
+
     @Test fun answersBecomeExitCodes() {
         for ((reply, code) in listOf("ok\n[1,2]" to 0, "usage: days: 1 to 366" to 2, "denied: not allowed" to 3, "error: no AirPods connected" to 1)) {
             answer = { reply }

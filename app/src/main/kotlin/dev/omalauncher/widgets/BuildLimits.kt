@@ -95,12 +95,12 @@ internal class BuildLimits(
         const val NO_TEXTS =
             "android.sms has no texts in this launcher (the one from Google Play): `available` is false, its lists stay " +
                 "empty and sms(\"send\", …) only opens the messaging app with the text filled in. Don't build a widget or " +
-                "app that shows texts here; a button that opens the messaging app works."
+                "app that shows texts here; a button that opens the messaging app works. `omalauncher sms` isn't available either."
 
         const val NO_CALL_LOG =
             "android.calls has no call log in this launcher (the one from Google Play): `log` is false, and `calls` holds " +
                 "only calls seen in notifications from the user's calls(\"request\") on, none from before. Contacts, " +
-                "calling and a keypad work; a history of past calls doesn't."
+                "calling and a keypad work; a history of past calls doesn't, nor does `omalauncher calls`."
 
         const val NO_STEPS =
             "android.steps counts nothing in this launcher (the one from Google Play): `available` is false and `today` " +
