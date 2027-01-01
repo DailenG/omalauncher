@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
 import androidx.compose.runtime.getValue
@@ -20,7 +21,9 @@ import androidx.core.net.toUri
 import android.widget.Toast
 import dev.omalauncher.linux.HistoryCommands
 import dev.omalauncher.linux.LauncherCommands
+import dev.omalauncher.overlay.BackgroundWindows
 import dev.omalauncher.overlay.ChatHeadController
+import dev.omalauncher.overlay.ManualLaunch
 import dev.omalauncher.system.onLinuxNotification
 import dev.omalauncher.linux.PhoneCommands
 import dev.omalauncher.linux.AGENTS
@@ -323,6 +326,7 @@ class Runtime(
             }
         }
         onLinuxNotification = { _, _ -> chatHead.pulse() }
+        wm.opensInBackground = { window -> staysInBackground(window) }
         wm.created = { window ->
             if (followsTerminalFont(window.appId)) terminalFont.track(window)
             chatHead.onWindowCreated(window)
@@ -336,6 +340,34 @@ class Runtime(
                 openWindowTask(name, agentOf(window?.appId.orEmpty(), name), "omarchy://window/$handle")
             }
         }
+    }
+
+    private val manualLaunches = ArrayList<ManualLaunch>()
+
+    @Volatile private var autostartKeys: List<Set<String>> = emptyList()
+
+    fun noteManualLaunch(command: String, vararg names: String) {
+        val keys = BackgroundWindows.commandKeys(command) + names.map(BackgroundWindows::normalize).filter { it.isNotEmpty() }
+        synchronized(manualLaunches) {
+            val now = SystemClock.uptimeMillis()
+            manualLaunches.removeAll { now - it.atMs > BackgroundWindows.MANUAL_LAUNCH_WINDOW_MS }
+            manualLaunches += ManualLaunch(keys, now)
+        }
+    }
+
+    private fun staysInBackground(window: XdgToplevel): Boolean {
+        val appId = window.appId
+        val title = window.title
+        val pinned = BackgroundWindows.matchesPinned(appId, title, chatHead.pinnedApp, chatHead.pinnedCommand)
+        val autostart = BackgroundWindows.matchesAutostart(appId, title, autostartKeys)
+        val chatHeadOn = chatHead.enabled && chatHead.available
+        if (!((chatHeadOn && pinned) || autostart)) return false
+        val pending = synchronized(manualLaunches) { manualLaunches.toList() }
+        val manual =
+            BackgroundWindows.manualLaunchPending(appId, title, pending, SystemClock.uptimeMillis())
+        val suppress = BackgroundWindows.suppressAutoOpen(chatHeadOn, pinned, autostart, manual)
+        android.util.Log.i("chathead", "new window appId=$appId title=$title pinned=$pinned autostart=$autostart manual=$manual background=$suppress")
+        return suppress
     }
 
     fun openLinuxWindow(window: XdgToplevel) {
@@ -451,6 +483,7 @@ class Runtime(
                 updates.check()
             }
             scope.launch { gpu.recheck() }
+            autostartKeys = GuestAutostart.entries(File(proot.home, ".config/omalauncher/autostart")).map { BackgroundWindows.autostartKeys(it.name, it.command) }
             GuestAutostart.launch(proot) { linux.running }
             chatHead.startIfEnabled()
         }
@@ -638,6 +671,7 @@ class Runtime(
         wm.appWindows
             .firstOrNull { (it.appId.isNotEmpty() && app.matches(it.appId)) || it.title.equals(app.name, ignoreCase = true) }
             ?.let { if (showAgain(it)) return }
+        noteManualLaunch(app.exec, app.name, app.id)
         launchApp(app.exec)
     }
 

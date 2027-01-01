@@ -120,7 +120,10 @@ class MainActivity : ComponentActivity() {
     /** Debug builds: `--es exec foot`, or `--es theme kanagawa` (scripts/collage-captures.sh). */
     private fun handleDebugExec(intent: Intent) {
         if (!BuildConfig.DEBUG) return
-        intent.getStringExtra("exec")?.let(runtime::launchApp)
+        intent.getStringExtra("exec")?.let {
+            runtime.noteManualLaunch(it)
+            runtime.launchApp(it)
+        }
         intent.getStringExtra("theme")?.let { name ->
             lifecycleScope.launch {
                 snapshotFlow { runtime.themes.loaded }.first { it }
