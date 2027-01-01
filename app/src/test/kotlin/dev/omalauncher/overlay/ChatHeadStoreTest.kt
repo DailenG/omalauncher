@@ -80,6 +80,50 @@ class ChatHeadStoreTest {
     }
 
     @Test
+    fun panelConfigureSize_adaptsHeightWhenClientClampsMinWidth() {
+        assertEquals(
+            391 to 653,
+            ChatHeadStore.panelConfigureSize(
+                surfaceW = 782,
+                surfaceH = 1021,
+                outputScale = 2,
+                committedLogicalW = 500,
+                committedLogicalH = 510,
+            ),
+        )
+        assertEquals(
+            391 to 653,
+            ChatHeadStore.panelConfigureSize(
+                surfaceW = 782,
+                surfaceH = 1021,
+                outputScale = 2,
+                committedLogicalW = 500,
+                committedLogicalH = 653,
+            ),
+        )
+        assertEquals(
+            510 to 510,
+            ChatHeadStore.panelConfigureSize(
+                surfaceW = 1020,
+                surfaceH = 1020,
+                outputScale = 2,
+                committedLogicalW = 500,
+                committedLogicalH = 510,
+            ),
+        )
+        assertEquals(
+            459 to 300,
+            ChatHeadStore.panelConfigureSize(
+                surfaceW = 782,
+                surfaceH = 600,
+                outputScale = 2,
+                committedLogicalW = 391,
+                committedLogicalH = 352,
+            ),
+        )
+    }
+
+    @Test
     fun clampPanelSize_clampsWithinBounds() {
         assertEquals(240 to 260, ChatHeadStore.clampPanelSize(100, 100, 240, 260, 1000, 1800))
         assertEquals(1000 to 1800, ChatHeadStore.clampPanelSize(1500, 2500, 240, 260, 1000, 1800))

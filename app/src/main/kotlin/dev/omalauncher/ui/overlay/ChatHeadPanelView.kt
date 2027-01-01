@@ -9,6 +9,7 @@ import android.graphics.SurfaceTexture
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
+import android.util.Log
 import android.os.Looper
 import android.text.TextUtils
 import android.view.Gravity
@@ -28,6 +29,7 @@ import dev.omalauncher.wayland.AXIS_SOURCE_FINGER
 import dev.omalauncher.wayland.BTN_LEFT
 import dev.omalauncher.wayland.SurfaceHit
 import dev.omalauncher.wayland.WindowRenderer
+import dev.omalauncher.wayland.Geometry
 import dev.omalauncher.wayland.XdgToplevel
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -67,6 +69,7 @@ class ChatHeadPanelView(
         object : Runnable {
             override fun run() {
                 refreshBinding()
+                adaptToClientMinSize()
                 if (isAttachedToWindow) main.postDelayed(this, POLL_MS)
             }
         }
@@ -246,6 +249,7 @@ class ChatHeadPanelView(
         main.removeCallbacks(pollRunnable)
         if (keyboardSink.showing) keyboardSink.hide()
         main.removeCallbacks(applySize)
+        main.removeCallbacks(adaptSize)
         detachWindow()
         textureSurface?.release()
         textureSurface = null
@@ -297,6 +301,15 @@ class ChatHeadPanelView(
     private var ownsDisplay = false
     private var configuredW = 0
     private var configuredH = 0
+    private var configuredLogicalW = 0
+    private var configuredLogicalH = 0
+    private var geometryBeforeConfigure: Geometry? = null
+    private var lastEvent = "attach"
+
+    private val adaptSize =
+        Runnable {
+            adaptToClientMinSize()
+        }
 
     private val applySize =
         Runnable {
@@ -304,17 +317,78 @@ class ChatHeadPanelView(
             val w = boundWindow ?: return@Runnable
             val surface = textureSurface ?: return@Runnable
             if (!ownsDisplay || surfaceW <= 0 || surfaceH <= 0) return@Runnable
+            val scale = runtime.wm.scale.coerceAtLeast(1)
+            val logicalW = (surfaceW / scale).coerceAtLeast(1)
+            val logicalH = (surfaceH / scale).coerceAtLeast(1)
             textureView.surfaceTexture?.setDefaultBufferSize(surfaceW, surfaceH)
             r.visibleHeight = surfaceH
             r.attach(surface, surfaceW, surfaceH)
-            runtime.wm.applyAppLayout(w, surfaceW, surfaceH)
+            geometryBeforeConfigure = synchronized(runtime.server) { w.xdg.effectiveGeometry }
             configuredW = surfaceW
             configuredH = surfaceH
+            configuredLogicalW = logicalW
+            configuredLogicalH = logicalH
+            runtime.wm.applyAppLayout(w, surfaceW, surfaceH)
             r.requestFrame()
+            logLayout(lastEvent, w, logicalW, logicalH, scale)
+            main.removeCallbacks(adaptSize)
+            main.postDelayed(adaptSize, ADAPT_DELAY_MS)
         }
 
-    private fun scheduleSize(immediate: Boolean) {
+    private fun adaptToClientMinSize() {
+        val r = renderer ?: return
+        val w = boundWindow ?: return
+        if (!ownsDisplay || surfaceW <= 0 || surfaceH <= 0) return
+        val scale = runtime.wm.scale.coerceAtLeast(1)
+        val baseW = (surfaceW / scale).coerceAtLeast(1)
+        val baseH = (surfaceH / scale).coerceAtLeast(1)
+        val g = synchronized(runtime.server) { w.xdg.effectiveGeometry }
+        if (g == geometryBeforeConfigure && g.width > baseW && g.height > baseH) return
+        val (targetW, targetH) = ChatHeadStore.panelConfigureSize(surfaceW, surfaceH, scale, g.width, g.height)
+        if (targetW == configuredLogicalW && targetH == configuredLogicalH) return
+        configuredLogicalW = targetW
+        configuredLogicalH = targetH
+        runtime.wm.applyAppLayout(w, targetW * scale, targetH * scale)
+        r.requestFrame()
+        logLayout("adapt", w, targetW, targetH, scale)
+    }
+
+    private fun logLayout(
+        event: String,
+        w: XdgToplevel,
+        logicalW: Int,
+        logicalH: Int,
+        scale: Int,
+    ) {
+        val (bufW, bufH, bufScale, g) =
+            synchronized(runtime.server) {
+                Quad(w.surface.bufferWidth, w.surface.bufferHeight, w.surface.bufferScale, w.xdg.effectiveGeometry)
+            }
+        Log.d(
+            TAG,
+            "$event contentRect=(${contentFrame.left},${contentFrame.top},${contentFrame.right},${contentFrame.bottom} ${contentFrame.width}x${contentFrame.height}) " +
+                "textureView=(${textureView.width}x${textureView.height} surface=${surfaceW}x${surfaceH}) " +
+                "configuredLogical=(${logicalW}x${logicalH}) scale=$scale " +
+                "committedBuffer=(${bufW}x${bufH} bufScale=$bufScale) " +
+                "windowGeometry=(${g.x},${g.y} ${g.width}x${g.height})",
+        )
+    }
+
+    private data class Quad(
+        val bufW: Int,
+        val bufH: Int,
+        val bufScale: Int,
+        val geom: Geometry,
+    )
+
+    private fun scheduleSize(
+        immediate: Boolean,
+        event: String = if (immediate) "attach" else "resize",
+    ) {
+        lastEvent = event
         main.removeCallbacks(applySize)
+        main.removeCallbacks(adaptSize)
+        main.removeCallbacks(adaptSize)
         if (immediate) applySize.run() else main.postDelayed(applySize, RESIZE_DEBOUNCE_MS)
     }
 
@@ -331,6 +405,7 @@ class ChatHeadPanelView(
 
     private fun detachWindow() {
         main.removeCallbacks(applySize)
+        main.removeCallbacks(adaptSize)
         val w = boundWindow
         val r = renderer
         if (w != null) runtime.wm.displays.panelReleased(this)
@@ -352,6 +427,7 @@ class ChatHeadPanelView(
     override fun yieldDisplay() {
         ownsDisplay = false
         main.removeCallbacks(applySize)
+        main.removeCallbacks(adaptSize)
         val w = boundWindow
         val r = renderer ?: return
         if (w != null && w.renderer === r) w.renderer = null
@@ -362,7 +438,8 @@ class ChatHeadPanelView(
         if (surfaceW <= 0 || surfaceH <= 0) return
         textureView.surfaceTexture?.setDefaultBufferSize(surfaceW, surfaceH)
         if (!ownsDisplay) return
-        scheduleSize(immediate = configuredW == 0 || configuredH == 0)
+        val first = configuredW == 0 || configuredH == 0
+        scheduleSize(immediate = first, event = if (first) "attach" else "resize")
     }
 
     private fun showWindowPicker(anchor: View) {
@@ -579,6 +656,8 @@ class ChatHeadPanelView(
 
     companion object {
         private const val POLL_MS = 1000L
+        private const val TAG = "chathead"
         private const val RESIZE_DEBOUNCE_MS = 90L
+        private const val ADAPT_DELAY_MS = 250L
     }
 }
