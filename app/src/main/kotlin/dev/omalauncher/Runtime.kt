@@ -75,6 +75,7 @@ import dev.omalauncher.ui.ShortcutLooks
 import dev.omalauncher.upgrade.Provisioner
 import dev.omalauncher.wayland.AndroidClipboard
 import dev.omalauncher.linux.GuestImages
+import dev.omalauncher.linux.GuestAutostart
 import dev.omalauncher.linux.GuestServices
 import dev.omalauncher.linux.LinuxSession
 import dev.omalauncher.wayland.OutputInfo
@@ -421,6 +422,7 @@ class Runtime(
                 updates.check()
             }
             scope.launch { gpu.recheck() }
+            GuestAutostart.launch(proot) { linux.running }
         }
 
         override fun notRunning(removing: Boolean) {
