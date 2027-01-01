@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 data class BotEntry(
     val name: String,
@@ -130,6 +131,30 @@ class ChatHeadStore(
         ): Boolean = hypot((bubbleCenterX - targetCenterX).toDouble(), (bubbleCenterY - targetCenterY).toDouble()) <= radius
 
         
+        fun panelConfigureSize(
+            surfaceW: Int,
+            surfaceH: Int,
+            outputScale: Int,
+            committedLogicalW: Int,
+            committedLogicalH: Int,
+        ): Pair<Int, Int> {
+            val scale = outputScale.coerceAtLeast(1)
+            val baseW = (surfaceW / scale).coerceAtLeast(1)
+            val baseH = (surfaceH / scale).coerceAtLeast(1)
+            if (surfaceW <= 0 || surfaceH <= 0 || committedLogicalW <= 0 || committedLogicalH <= 0) {
+                return baseW to baseH
+            }
+            if (committedLogicalW > baseW) {
+                val targetH = (committedLogicalW.toFloat() * surfaceH / surfaceW).roundToInt().coerceAtLeast(baseH)
+                return baseW to targetH
+            }
+            if (committedLogicalH > baseH) {
+                val targetW = (committedLogicalH.toFloat() * surfaceW / surfaceH).roundToInt().coerceAtLeast(baseW)
+                return targetW to baseH
+            }
+            return baseW to baseH
+        }
+
         fun clampPanelSize(
             widthPx: Int,
             heightPx: Int,
