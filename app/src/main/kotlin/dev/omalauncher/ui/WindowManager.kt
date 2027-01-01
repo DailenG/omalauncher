@@ -17,6 +17,7 @@ import kotlin.math.abs
 
 class WindowManager : WindowManagerHooks {
     lateinit var server: WaylandServer
+    val displays = WindowDisplays()
     private val main = Handler(Looper.getMainLooper())
 
     var focused by mutableStateOf<XdgToplevel?>(null)

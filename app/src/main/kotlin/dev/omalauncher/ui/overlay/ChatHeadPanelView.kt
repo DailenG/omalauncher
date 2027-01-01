@@ -37,11 +37,13 @@ class ChatHeadPanelView(
     context: Context,
     private val runtime: Runtime,
     private val onCollapse: () -> Unit,
+    private val onFullScreen: (XdgToplevel) -> Unit,
     private val onMoveDelta: (dx: Int, dy: Int) -> Unit,
     private val onResizeDelta: (dw: Int, dh: Int) -> Unit,
     private val onResizeFinished: () -> Unit,
     private val onMoveFinished: () -> Unit,
-) : FrameLayout(context) {
+) : FrameLayout(context),
+    dev.omalauncher.ui.WindowDisplay {
     private val density = resources.displayMetrics.density
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
     private val main = Handler(Looper.getMainLooper())
@@ -110,6 +112,11 @@ class ChatHeadPanelView(
                 keyboardSink.toggle()
             }
 
+        val fullBtn =
+            headerButton("Full") {
+                boundWindow?.let(onFullScreen)
+            }
+
         val collapseBtn =
             headerButton("—") {
                 onCollapse()
@@ -117,6 +124,7 @@ class ChatHeadPanelView(
 
         header.addView(titleView)
         header.addView(kbBtn)
+        header.addView(fullBtn)
         header.addView(collapseBtn)
         attachDragToMove(header)
 
@@ -237,6 +245,7 @@ class ChatHeadPanelView(
     override fun onDetachedFromWindow() {
         main.removeCallbacks(pollRunnable)
         if (keyboardSink.showing) keyboardSink.hide()
+        main.removeCallbacks(applySize)
         detachWindow()
         textureSurface?.release()
         textureSurface = null
@@ -282,6 +291,33 @@ class ChatHeadPanelView(
         }
     }
 
+    override val displayWindow: XdgToplevel
+        get() = boundWindow ?: error("panel has no window")
+
+    private var ownsDisplay = false
+    private var configuredW = 0
+    private var configuredH = 0
+
+    private val applySize =
+        Runnable {
+            val r = renderer ?: return@Runnable
+            val w = boundWindow ?: return@Runnable
+            val surface = textureSurface ?: return@Runnable
+            if (!ownsDisplay || surfaceW <= 0 || surfaceH <= 0) return@Runnable
+            textureView.surfaceTexture?.setDefaultBufferSize(surfaceW, surfaceH)
+            r.visibleHeight = surfaceH
+            r.attach(surface, surfaceW, surfaceH)
+            runtime.wm.applyAppLayout(w, surfaceW, surfaceH)
+            configuredW = surfaceW
+            configuredH = surfaceH
+            r.requestFrame()
+        }
+
+    private fun scheduleSize(immediate: Boolean) {
+        main.removeCallbacks(applySize)
+        if (immediate) applySize.run() else main.postDelayed(applySize, RESIZE_DEBOUNCE_MS)
+    }
+
     private fun bindWindow(window: XdgToplevel) {
         val r =
             WindowRenderer(runtime.server, window, display = ::getDisplay).apply {
@@ -289,30 +325,44 @@ class ChatHeadPanelView(
             }
         boundWindow = window
         renderer = r
-        window.renderer = r
-        attachRendererSurface()
-        runtime.wm.focus(window)
+        ownsDisplay = false
+        runtime.wm.displays.panelClaims(this)
     }
 
     private fun detachWindow() {
+        main.removeCallbacks(applySize)
         val w = boundWindow
         val r = renderer
+        if (w != null) runtime.wm.displays.panelReleased(this)
         boundWindow = null
         renderer = null
-        if (w != null && r != null && w.renderer === r) {
-            w.renderer = null
-        }
+        ownsDisplay = false
         r?.release()
     }
 
-    private fun attachRendererSurface() {
-        val r = renderer ?: return
+    override fun claimDisplay() {
         val w = boundWindow ?: return
-        val s = textureSurface ?: return
+        val r = renderer ?: return
+        ownsDisplay = true
+        w.renderer = r
+        scheduleSize(immediate = true)
+        runtime.wm.focus(w)
+    }
+
+    override fun yieldDisplay() {
+        ownsDisplay = false
+        main.removeCallbacks(applySize)
+        val w = boundWindow
+        val r = renderer ?: return
+        if (w != null && w.renderer === r) w.renderer = null
+        r.detach()
+    }
+
+    private fun attachRendererSurface() {
         if (surfaceW <= 0 || surfaceH <= 0) return
-        r.visibleHeight = surfaceH
-        r.attach(s, surfaceW, surfaceH)
-        runtime.wm.applyAppLayout(w, surfaceW, surfaceH)
+        textureView.surfaceTexture?.setDefaultBufferSize(surfaceW, surfaceH)
+        if (!ownsDisplay) return
+        scheduleSize(immediate = configuredW == 0 || configuredH == 0)
     }
 
     private fun showWindowPicker(anchor: View) {
@@ -447,6 +497,7 @@ class ChatHeadPanelView(
         var startHit: SurfaceHit? = null
 
         view.setOnTouchListener { _, event ->
+            if (!ownsDisplay) return@setOnTouchListener false
             val window = boundWindow ?: return@setOnTouchListener false
             val r = renderer ?: return@setOnTouchListener false
             when (event.actionMasked) {
@@ -528,5 +579,6 @@ class ChatHeadPanelView(
 
     companion object {
         private const val POLL_MS = 1000L
+        private const val RESIZE_DEBOUNCE_MS = 90L
     }
 }

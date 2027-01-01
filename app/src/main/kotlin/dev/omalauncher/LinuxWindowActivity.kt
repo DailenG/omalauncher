@@ -56,6 +56,8 @@ import kotlinx.coroutines.flow.first
 
 class LinuxWindowActivity : LauncherActivity() {
     private var window: XdgToplevel? = null
+    private var surfaceView: WindowSurfaceView? = null
+    private var activityResumed = false
     private val imagePicker = ImagePicker(this) { runtime }
     private val asks = WidgetAsks(this)
 
@@ -75,7 +77,7 @@ class LinuxWindowActivity : LauncherActivity() {
         }
         this.window = window
         setInstantContent {
-            LeftToRight { AppWindow(runtime, window) }
+            LeftToRight { AppWindow(runtime, window, { activityResumed }) { surfaceView = it } }
             BackHandler { backInstantly() }
             LaunchedEffect(window) {
                 snapshotFlow { window in runtime.wm.appWindows }.first { !it }
@@ -200,6 +202,10 @@ class LinuxWindowActivity : LauncherActivity() {
 
     override fun onResume() {
         super.onResume()
+        activityResumed = true
+        surfaceView?.let {
+            runtime.wm.displays.fullscreenResumed(it)
+        }
         window?.let(runtime.wm::focus)
         if (terminal != null) takeKeyboard()
         runtime.keyboard.imagePicker = imagePicker
@@ -244,6 +250,10 @@ class LinuxWindowActivity : LauncherActivity() {
     /** Android sends the lift of keys held as the window goes, like Super, elsewhere. */
     override fun onPause() {
         super.onPause()
+        activityResumed = false
+        surfaceView?.let {
+            runtime.wm.displays.fullscreenPaused(it)
+        }
         runtime.keyboard.releaseHeld()
         if (runtime.keyboard.imagePicker === imagePicker) runtime.keyboard.imagePicker = null
         asks.paused(runtime)
@@ -258,6 +268,8 @@ class LinuxWindowActivity : LauncherActivity() {
 private fun AppWindow(
     runtime: Runtime,
     window: XdgToplevel,
+    resumed: () -> Boolean,
+    onSurfaceView: (WindowSurfaceView) -> Unit,
 ) {
     var sink by remember { mutableStateOf<KeyboardSink?>(null) }
     var surfaceView by remember { mutableStateOf<WindowSurfaceView?>(null) }
@@ -276,7 +288,7 @@ private fun AppWindow(
         )
         // A SurfaceView that changes size shows its last frame stretched until the next one.
         AndroidView(
-            factory = { context -> WindowSurfaceView(context, runtime, window).also { surfaceView = it } },
+            factory = { context -> WindowSurfaceView(context, runtime, window).also { it.activityResumed = resumed(); surfaceView = it; onSurfaceView(it) } },
             update = { it.background = background },
             modifier = Modifier.fillMaxSize(),
         )
@@ -304,7 +316,8 @@ private class WindowSurfaceView(
     private val runtime: Runtime,
     private val window: XdgToplevel,
 ) : SurfaceView(context),
-    SurfaceHolder.Callback {
+    SurfaceHolder.Callback,
+    dev.omalauncher.ui.WindowDisplay {
     private val renderer = WindowRenderer(runtime.server, window, display = ::getDisplay)
 
     var background by renderer::background
@@ -330,12 +343,44 @@ private class WindowSurfaceView(
         holder.addCallback(this)
     }
 
+    override val displayWindow: XdgToplevel get() = window
+
+    var activityResumed = false
+
+    private var yielded = false
+    private var surfaceReady = false
+    private var attachedToView = false
+
+    override fun claimDisplay() {
+        yielded = false
+        window.renderer = renderer
+        if (surfaceReady) {
+            renderer.attach(holder.surface, surfaceWidth, surfaceHeight)
+            layoutWindow()
+        }
+        renderer.requestFrame()
+    }
+
+    override fun yieldDisplay() {
+        yielded = true
+        if (window.renderer === renderer) window.renderer = null
+        renderer.detach()
+    }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        window.renderer = renderer
+        attachedToView = true
+        runtime.wm.displays.fullscreenAttached(this)
+        if (activityResumed || !runtime.wm.displays.panelOwns(window)) {
+            if (activityResumed) runtime.wm.displays.fullscreenResumed(this) else claimDisplay()
+        } else {
+            yielded = true
+        }
     }
 
     override fun onDetachedFromWindow() {
+        attachedToView = false
+        runtime.wm.displays.fullscreenDetached(this)
         if (window.renderer === renderer) window.renderer = null
         renderer.release()
         super.onDetachedFromWindow()
@@ -351,9 +396,15 @@ private class WindowSurfaceView(
     ) {
         surfaceWidth = width
         surfaceHeight = height
-        renderer.attach(holder.surface, width, height)
-        layoutWindow()
+        surfaceReady = true
+        if (!yielded && !runtime.wm.displays.panelOwns(window)) {
+            renderer.attach(holder.surface, width, height)
+            layoutWindow()
+        }
     }
 
-    override fun surfaceDestroyed(holder: SurfaceHolder) = renderer.detach()
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
+        surfaceReady = false
+        renderer.detach()
+    }
 }

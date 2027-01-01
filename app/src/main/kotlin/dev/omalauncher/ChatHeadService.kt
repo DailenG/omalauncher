@@ -365,6 +365,10 @@ class ChatHeadService : Service(), ChatHeadController.ServiceHooks {
                 context = this,
                 runtime = runtime,
                 onCollapse = { collapse() },
+                onFullScreen = { window ->
+                    collapse()
+                    runtime.openLinuxWindow(window)
+                },
                 onMoveDelta = { dx, dy ->
                     val (sw, sh) = screenSize()
                     params.x = (params.x + dx).coerceIn(0, (sw - params.width).coerceAtLeast(0))
