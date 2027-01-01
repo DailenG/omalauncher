@@ -337,6 +337,14 @@ class Runtime(
         }
     }
 
+    fun openLinuxWindow(window: XdgToplevel) {
+        val handle = wm.handleOf(window) ?: return
+        val task = windowTasks().firstOrNull { (uri, _) -> uri.host != TerminalWindows.HOST && uri.lastPathSegment == handle }?.second
+        if (task != null && runCatching { task.moveToFront() }.isSuccess) return
+        val name = displayName(window.appId, window.title)
+        openWindowTask(name, agentOf(window.appId, name), "omarchy://window/$handle")
+    }
+
     private fun openWindowTask(
         name: String?,
         agent: Agent?,
