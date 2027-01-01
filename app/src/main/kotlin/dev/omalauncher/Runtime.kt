@@ -86,6 +86,7 @@ import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.app
 import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.market.StoreLink
+import dev.omalauncher.widgets.runtime.BluetoothDevices
 import dev.omalauncher.widgets.runtime.Dictation
 import dev.omalauncher.widgets.runtime.PhoneLocation
 import dev.omalauncher.widgets.runtime.StepCounter
@@ -170,7 +171,9 @@ class Runtime(
 
     private val phoneCommands by lazy { PhoneCommands(context, proot, location, calendar, phoneFolders) { screenCommands } }
 
-    private val launcherCommands by lazy { LauncherCommands(steps, { widgets.airpods }, { widgets.surroundings }, { computerLink }, { deviceSync }) }
+    private val bluetoothDevices by lazy { BluetoothDevices(context) }
+
+    private val launcherCommands by lazy { LauncherCommands(steps, { widgets.airpods }, { bluetoothDevices }, { widgets.surroundings }, { computerLink }, { deviceSync }) }
 
     private val phoneBridge by lazy { PhoneBridge(context, proot, phoneCommands.all + launcherCommands.all, LauncherCommands.UNLISTED, scope) }
 

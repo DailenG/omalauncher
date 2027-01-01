@@ -99,6 +99,7 @@ omalauncher battery           # level, charging, temperature, health...
 omalauncher environment       # air pressure, altitude, light, temperature, humidity, where the phone has the sensor
 omalauncher steps             # the steps walked today
 omalauncher airpods anc       # the connected AirPods: read them, or change a mode or setting
+omalauncher bluetooth         # the paired Bluetooth devices: connected or not, profiles, battery
 omalauncher notify "build done" "all tests passed"
 omalauncher share report.pdf  # Android's share sheet, for you to pick an app
 omalauncher folders           # the phone folders you let Linux reach

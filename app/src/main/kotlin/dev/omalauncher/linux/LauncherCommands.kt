@@ -1,20 +1,25 @@
 package dev.omalauncher.linux
 
 import dev.omalauncher.widgets.lang.Json
+import dev.omalauncher.widgets.lang.Lst
 import dev.omalauncher.widgets.lang.Null
 import dev.omalauncher.widgets.lang.Obj
 import dev.omalauncher.widgets.lang.Value
 import dev.omalauncher.widgets.lang.bool
 import dev.omalauncher.widgets.runtime.Aap
 import dev.omalauncher.widgets.runtime.AirPods
+import dev.omalauncher.widgets.runtime.BluetoothDevices
 import dev.omalauncher.widgets.runtime.StepCounter
 import dev.omalauncher.widgets.runtime.Surroundings
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 class LauncherCommands(
     private val steps: StepCounter,
     private val airpods: () -> AirPods,
+    private val bluetooth: () -> BluetoothDevices,
     private val surroundings: () -> Surroundings,
     private val link: () -> ComputerLink,
     private val deviceSync: () -> DeviceSync,
@@ -24,6 +29,7 @@ class LauncherCommands(
             "environment" to { _ -> environment() },
             "steps" to { _ -> steps() },
             "airpods" to { args -> airpods(args.getOrNull(0)?.takeIf { it.isNotEmpty() }, args.getOrNull(1)) },
+            "bluetooth" to { args -> bluetooth(args.getOrNull(0)?.takeIf { it.isNotEmpty() }) },
             "link" to { args -> link().handle(args, deviceSync()) },
             "devices" to { args -> link().devices(args, deviceSync()) },
         )
@@ -65,12 +71,27 @@ class LauncherCommands(
         return PhoneAnswer.Ok(after.without("supported", "granted"))
     }
 
+    private suspend fun bluetooth(only: String?): PhoneAnswer {
+        if (only != null && only != CONNECTED) return PhoneAnswer.Usage("bluetooth: nothing, or connected")
+        val d = bluetooth()
+        if (!d.granted) return PhoneAnswer.Denied(NOT_ALLOWED.format("Bluetooth"))
+        if (!d.present) return PhoneAnswer.Error("this phone has no Bluetooth")
+        if (!d.enabled) return PhoneAnswer.Error("Bluetooth is off")
+        val v = withContext(Dispatchers.IO) { d.answer() }
+        if (only == CONNECTED) {
+            val connected = (v as Lst).items.filter { it.flag("connected") }
+            return PhoneAnswer.Ok(Lst(connected))
+        }
+        return PhoneAnswer.Ok(v)
+    }
+
     companion object {
         val UNLISTED = setOf("link")
 
         private const val AIRPODS_MS = 12_000L
         private const val CONTROL_MS = 2_000L
         private const val ENVIRONMENT_MS = 3_000L
+        private const val CONNECTED = "connected"
         private val CONTROLS = Aap.MODES + listOf("next", "conversation", "oneBud", "earDetection", "adaptiveLevel")
 
         private fun argument(text: String): Value =
