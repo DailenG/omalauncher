@@ -84,7 +84,10 @@ android {
             signingConfig = signingConfigs.getByName(if (uploadKey != null) "release" else "debug")
         }
         // en-XA and ar-XB: text that stays plain English or left-to-right there isn't in res/ yet.
-        debug { isPseudoLocalesEnabled = true }
+        debug {
+            isPseudoLocalesEnabled = true
+            applicationIdSuffix = ".debug"
+        }
     }
 }
 
