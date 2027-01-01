@@ -20,6 +20,8 @@ import androidx.core.net.toUri
 import android.widget.Toast
 import dev.omalauncher.linux.HistoryCommands
 import dev.omalauncher.linux.LauncherCommands
+import dev.omalauncher.overlay.ChatHeadController
+import dev.omalauncher.system.onLinuxNotification
 import dev.omalauncher.linux.PhoneCommands
 import dev.omalauncher.linux.AGENTS
 import dev.omalauncher.linux.Agent
@@ -176,7 +178,19 @@ class Runtime(
 
     private val bluetoothDevices by lazy { BluetoothDevices(context) }
 
-    private val launcherCommands by lazy { LauncherCommands(steps, { widgets.airpods }, { bluetoothDevices }, HistoryCommands(AndroidPhoneHistory(context)), { widgets.surroundings }, { computerLink }, { deviceSync }) }
+    val chatHead: ChatHeadController by lazy {
+        ChatHeadController(
+            context = context,
+            launchApp = ::launchApp,
+            ensureLinuxStarted = {
+                if (bootstrap.wanted && !linux.running && !linux.stopped) linux.start()
+            },
+            isLinuxRunning = { linux.running },
+            openSettingsPage = { openSettings(SettingsPage.Linux) },
+        )
+    }
+
+    private val launcherCommands by lazy { LauncherCommands(steps, { widgets.airpods }, { bluetoothDevices }, HistoryCommands(AndroidPhoneHistory(context)), { widgets.surroundings }, { computerLink }, { deviceSync }, { chatHead }) }
 
     private val phoneBridge by lazy { PhoneBridge(context, proot, phoneCommands.all + launcherCommands.all, LauncherCommands.UNLISTED, scope) }
 
@@ -307,13 +321,19 @@ class Runtime(
                 else -> false
             }
         }
-        wm.created = { window -> if (followsTerminalFont(window.appId)) terminalFont.track(window) }
+        onLinuxNotification = { _, _ -> chatHead.pulse() }
+        wm.created = { window ->
+            if (followsTerminalFont(window.appId)) terminalFont.track(window)
+            chatHead.onWindowCreated(window)
+        }
         wm.focusGained = { window -> wm.zoom(window, terminalFont.catchUp(window)) }
         wm.openAppWindow = { handle ->
             // Recents shows the activity's manifest label, not the task description's: hence the aliases in the manifest.
             val window = wm.windowByHandle(handle)
-            val name = window?.let { displayName(it.appId, it.title) }
-            openWindowTask(name, agentOf(window?.appId.orEmpty(), name), "omarchy://window/$handle")
+            if (!chatHead.shouldSuppressFullActivity(window)) {
+                val name = window?.let { displayName(it.appId, it.title) }
+                openWindowTask(name, agentOf(window?.appId.orEmpty(), name), "omarchy://window/$handle")
+            }
         }
     }
 
@@ -423,6 +443,7 @@ class Runtime(
             }
             scope.launch { gpu.recheck() }
             GuestAutostart.launch(proot) { linux.running }
+            chatHead.startIfEnabled()
         }
 
         override fun notRunning(removing: Boolean) {

@@ -28,6 +28,8 @@ usage: omalauncher location       {lat, lon, accuracy (metres), time}, approxima
                                   null where unknown
        omalauncher bluetooth connected
                                   only the ones connected now
+       omalauncher chathead [on|off|open|close|pulse|pin <app> [cmd]|bots ...]
+                                  floating overlay bubble for a pinned Linux app
        omalauncher calls [count]  the latest calls, newest first, 20 unless given
                                   (at most 500): [{name, number, type, time,
                                   duration (seconds)}]; type is incoming,
@@ -278,6 +280,7 @@ case $1 in
     [ $# -eq 1 ] || set -- pick "$(absolute "$2")"
     ;;
   devices) [ $# -le 5 ] || usage ;;
+  chathead) [ $# -le 5 ] || usage ;;
   screen)
     [ "${2-}" != shot ] || [ $# -ne 3 ] || set -- screen shot "$(absolute "$3")"
     ;;

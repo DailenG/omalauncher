@@ -44,7 +44,12 @@ private object NotificationIds {
     }
 }
 
+var onLinuxNotification: ((title: String, text: String?) -> Unit)? = null
+
 fun Context.postLinuxNotification(
     title: String,
     text: String?,
-) = postNotification("linux", getString(R.string.linux_notify_channel), title, text)
+): Boolean {
+    onLinuxNotification?.invoke(title, text)
+    return postNotification("linux", getString(R.string.linux_notify_channel), title, text)
+}
