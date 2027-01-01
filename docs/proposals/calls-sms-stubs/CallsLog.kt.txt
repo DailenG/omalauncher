@@ -1,0 +1,85 @@
+Sketch for docs/proposals/calls-sms.md. Not compiled, not wired into anything.
+
+
+=== widgets/runtime/PhoneCalls.kt, added to the class ===
+
+    val logAllowed: Boolean get() = check(Manifest.permission.READ_CALL_LOG)
+
+    val keeping: Boolean get() = VoipCalls.recording(context)
+
+    val seesNotifications: Boolean get() = media.granted
+
+    @MainThread
+    suspend fun read(max: Int): Value {
+        val g = Grants(logAllowed, check(Manifest.permission.READ_CONTACTS), check(Manifest.permission.CALL_PHONE), resumed)
+        val all = withContext(Dispatchers.IO) { value(g, failOnLog = true) }
+        return CallsAnswer.of(withoutHidden(all, hidden, settled) as Obj, max)
+    }
+
+
+=== widgets/runtime/PhoneCalls.kt, changed in value() ===
+
+    private fun value(
+        g: Grants,
+        failOnLog: Boolean = false,
+    ): Value {
+        ...
+        if (g.log) {
+            val read = runCatching { logged(dialer, byNumber) }
+            rows += if (failOnLog) read.getOrThrow() else read.getOrDefault(emptyList())
+        }
+        ...
+    }
+
+
+=== widgets/runtime/CallsAnswer.kt, new ===
+
+package dev.omalauncher.widgets.runtime
+
+internal object CallsAnswer {
+    private val FIELDS = listOf("id", "app", "direction", "name", "number", "video", "start", "duration")
+
+    fun of(
+        read: Obj,
+        max: Int,
+    ): Value {
+        val calls = (read.fields["calls"] as? Lst)?.items.orEmpty()
+        return Obj(
+            mapOf(
+                "log" to (read.fields["log"] ?: bool(false)),
+                "calls" to Lst(calls.take(max).map(::call)),
+            ),
+        )
+    }
+
+    private fun call(entry: Value): Value {
+        val fields = (entry as Obj).fields
+        return Obj(FIELDS.associateWith { fields[it] ?: Null })
+    }
+}
+
+
+=== system/AgentAccess.kt, new: the two switches ===
+
+package dev.omalauncher.system
+
+class AgentAccess(
+    context: Context,
+) {
+    private val prefs = context.getSharedPreferences("agent_access", Context.MODE_PRIVATE)
+
+    var calls: Boolean
+        get() = prefs.getBoolean("calls", false)
+        set(on) = prefs.edit { putBoolean("calls", on) }
+
+    var texts: Boolean
+        get() = prefs.getBoolean("texts", false)
+        set(on) = prefs.edit { putBoolean("texts", on) }
+}
+
+
+=== linux/LauncherCommands.kt, constants ===
+
+        private const val CALLS = 20
+        private const val AGENTS_OFF = "agents aren't allowed the user's %s; the user turns that on in the launcher's settings (permissions)"
+        private const val NO_CALLS = "the launcher isn't allowed the call log and keeps no calls; the user turns that on in its settings (permissions)"

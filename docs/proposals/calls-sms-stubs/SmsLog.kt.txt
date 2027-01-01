@@ -1,0 +1,73 @@
+Sketch for docs/proposals/calls-sms.md. Not compiled, not wired into anything.
+
+
+=== widgets/runtime/PhoneSms.kt, added to the class ===
+
+    val available: Boolean get() = context.declares(Manifest.permission.READ_SMS)
+
+    @MainThread
+    suspend fun readThreads(max: Int): List<Value>? =
+        readOnce { names -> SmsThreads.of(messages(names)).take(max).map { it.value().without("count") } }
+
+    @MainThread
+    suspend fun readThread(
+        id: Long,
+        max: Int,
+    ): List<Value>? = readOnce { names -> messages(names, thread = id, max = max).map { it.value() } }
+
+    private suspend fun readOnce(query: (withNames: Boolean) -> List<Value>): List<Value>? {
+        if (!check(Manifest.permission.READ_SMS)) return null
+        val names = check(Manifest.permission.READ_CONTACTS)
+        return try {
+            withContext(Dispatchers.IO) { query(names) }
+        } catch (_: SecurityException) {
+            null
+        }
+    }
+
+`without` is in linux/PhoneAnswer.kt today. Either drop `count` in
+LauncherCommands, where it's at hand, or move the helper.
+
+
+=== widgets/runtime/PhoneSms.kt, changed in messages() ===
+
+    private fun messages(
+        withNames: Boolean,
+        thread: Long? = null,
+        max: Int = MAX_MESSAGES,
+    ): List<SmsMessage> {
+        val noDrafts = "${Telephony.Sms.TYPE} != ${Telephony.Sms.MESSAGE_TYPE_DRAFT}"
+        val out = ArrayList<SmsMessage>()
+        context.contentResolver.query(
+            Telephony.Sms.CONTENT_URI,
+            arrayOf(...),
+            if (thread == null) noDrafts else "$noDrafts AND ${Telephony.Sms.THREAD_ID} = ?",
+            thread?.let { arrayOf(it.toString()) },
+            "${Telephony.Sms.DATE} DESC",
+        )?.use { c ->
+            while (out.size < max && c.moveToNext()) {
+                ...
+            }
+        }
+        ...
+    }
+
+
+=== linux/LauncherCommands.kt, constants ===
+
+        private const val THREAD = "thread"
+        private const val THREADS = 10
+        private const val MESSAGES = 20
+        private val SMS_USAGE = "sms [count], or sms thread <id> [count]; count is 1 to ${SmsThreads.MAX}"
+        private const val NO_TEXTS = "the launcher isn't allowed the texts; the user turns them on in its settings (permissions)"
+
+
+=== later: omalauncher sms compose <number> <text> ===
+
+PhoneSms.compose opens the messaging app and swallows a failure. The command
+needs to know, so it would return whether an app opened:
+
+    fun composeTo(
+        address: String,
+        body: String,
+    ): Boolean
