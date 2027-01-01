@@ -56,6 +56,34 @@ class ChatHeadStore(
         get() = parseBots(prefs.getString(KEY_BOTS, null))
         set(value) = prefs.edit { putString(KEY_BOTS, serializeBots(value)) }
 
+    var eyesEnabled: Boolean
+        get() = prefs.getBoolean(KEY_EYES, true)
+        set(value) = prefs.edit { putBoolean(KEY_EYES, value) }
+
+    var eyeStyle: EyeStyle
+        get() =
+            ChatHeadEyes.style(
+                prefs.getFloat(KEY_EYE_X, ChatHeadEyes.DEFAULT_STYLE.centerX),
+                prefs.getFloat(KEY_EYE_Y, ChatHeadEyes.DEFAULT_STYLE.centerY),
+                prefs.getFloat(KEY_EYE_SPACING, ChatHeadEyes.DEFAULT_STYLE.spacing),
+                prefs.getFloat(KEY_EYE_SIZE, ChatHeadEyes.DEFAULT_STYLE.size),
+            )
+        set(value) =
+            prefs.edit {
+                putFloat(KEY_EYE_X, value.centerX)
+                putFloat(KEY_EYE_Y, value.centerY)
+                putFloat(KEY_EYE_SPACING, value.spacing)
+                putFloat(KEY_EYE_SIZE, value.size)
+            }
+
+    var hideInImmersive: Boolean
+        get() = prefs.getBoolean(KEY_HIDE_IMMERSIVE, true)
+        set(value) = prefs.edit { putBoolean(KEY_HIDE_IMMERSIVE, value) }
+
+    var hiddenApps: Set<String>
+        get() = ChatHeadVisibility.parseApps(prefs.getString(KEY_HIDDEN_APPS, null))
+        set(value) = prefs.edit { putString(KEY_HIDDEN_APPS, ChatHeadVisibility.serializeApps(ChatHeadVisibility.parseApps(value.joinToString(",")))) }
+
     companion object {
         const val PREFS = "chat_head"
         const val DEFAULT_PINNED_APP = "grok-bot"
@@ -79,6 +107,13 @@ class ChatHeadStore(
         private const val KEY_PANEL_X = "panel_x"
         private const val KEY_PANEL_Y = "panel_y"
         private const val KEY_BOTS = "bots"
+        private const val KEY_EYES = "eyes"
+        private const val KEY_EYE_X = "eye_x"
+        private const val KEY_EYE_Y = "eye_y"
+        private const val KEY_EYE_SPACING = "eye_spacing"
+        private const val KEY_EYE_SIZE = "eye_size"
+        private const val KEY_HIDE_IMMERSIVE = "hide_immersive"
+        private const val KEY_HIDDEN_APPS = "hidden_apps"
 
         
         fun buildBotUri(id: String): String? {

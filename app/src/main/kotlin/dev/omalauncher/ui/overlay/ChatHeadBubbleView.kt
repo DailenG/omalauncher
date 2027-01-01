@@ -4,12 +4,16 @@ import dev.omalauncher.R
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
+import android.graphics.Matrix
 import android.graphics.RectF
+import android.os.SystemClock
 import android.graphics.Shader
 import android.graphics.SweepGradient
 import android.view.View
@@ -17,6 +21,11 @@ import android.view.animation.LinearInterpolator
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.random.Random
+
+import dev.omalauncher.overlay.ChatHeadEyes
+import dev.omalauncher.overlay.EyeStyle
+import dev.omalauncher.overlay.Gaze
 
 class ChatHeadBubbleView(
     context: Context,
@@ -32,6 +41,102 @@ class ChatHeadBubbleView(
             field = value
             invalidate()
         }
+
+    private var appIcon: Bitmap? = null
+    private var eyesEnabled = true
+    private var eyeStyle: EyeStyle = ChatHeadEyes.DEFAULT_STYLE
+    private var animating = true
+    private var dragging = false
+    private var dragTarget = Gaze(0f, 0f)
+    private var idleTarget = Gaze(0f, 0f)
+    private var gaze = Gaze(0f, 0f)
+    private var nextGlanceAt = 0L
+    private var nextBlinkAt = 0L
+    private var blinkStartedAt = -1L
+    private var alertStartedAt = -1L
+    private var lastFrameAt = 0L
+    private val random = Random(SystemClock.uptimeMillis())
+    private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val eyePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val iconMatrix = Matrix()
+
+    private val eyeTicker =
+        object : Runnable {
+            override fun run() {
+                if (!animating || !eyesEnabled || !isAttachedToWindow) return
+                stepEyes(SystemClock.uptimeMillis())
+                invalidate()
+                postOnAnimation(this)
+            }
+        }
+
+    fun setAppIcon(icon: Bitmap?) {
+        appIcon = icon
+        invalidate()
+    }
+
+    fun setEyes(
+        enabled: Boolean,
+        style: EyeStyle,
+    ) {
+        eyesEnabled = enabled
+        eyeStyle = style
+        restartEyes()
+        invalidate()
+    }
+
+    fun setAnimating(value: Boolean) {
+        if (animating == value) return
+        animating = value
+        if (value) {
+            if (!loopAnimator.isStarted) loopAnimator.start()
+            restartEyes()
+        } else {
+            loopAnimator.cancel()
+            removeCallbacks(eyeTicker)
+        }
+    }
+
+    fun setDragging(
+        active: Boolean,
+        target: Gaze = Gaze(0f, 0f),
+    ) {
+        dragging = active
+        dragTarget = target
+    }
+
+    private fun restartEyes() {
+        removeCallbacks(eyeTicker)
+        if (animating && eyesEnabled && isAttachedToWindow) {
+            lastFrameAt = SystemClock.uptimeMillis()
+            postOnAnimation(eyeTicker)
+        }
+    }
+
+    private fun stepEyes(now: Long) {
+        val dt = ((now - lastFrameAt).coerceIn(0L, 100L)) / 1000f
+        lastFrameAt = now
+        if (nextGlanceAt == 0L) {
+            nextGlanceAt = now + ChatHeadEyes.nextGlanceDelayMs(random)
+            nextBlinkAt = now + ChatHeadEyes.nextBlinkDelayMs(random)
+        }
+        val alert = alertStartedAt >= 0L && now - alertStartedAt < ChatHeadEyes.ALERT_MS
+        if (!dragging && !alert && now >= nextGlanceAt) {
+            idleTarget = ChatHeadEyes.idleGaze(random)
+            nextGlanceAt = now + ChatHeadEyes.nextGlanceDelayMs(random)
+        }
+        if (now >= nextBlinkAt && blinkStartedAt < 0L) {
+            blinkStartedAt = now
+            nextBlinkAt = now + ChatHeadEyes.BLINK_MS + ChatHeadEyes.nextBlinkDelayMs(random)
+        }
+        val target =
+            when {
+                alert -> Gaze(0f, 0f)
+                dragging -> dragTarget
+                else -> idleTarget
+            }
+        gaze = Gaze(ChatHeadEyes.ease(gaze.x, target.x, dt), ChatHeadEyes.ease(gaze.y, target.y, dt))
+    }
 
     var expanded = false
         set(value) {
@@ -119,6 +224,7 @@ class ChatHeadBubbleView(
 
     fun triggerPulse() {
         hasUnreadPulse = true
+        alertStartedAt = SystemClock.uptimeMillis()
         pulseAnimator?.cancel()
         pulseProgress = 0f
         pulseAnimator =
@@ -145,11 +251,13 @@ class ChatHeadBubbleView(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        if (!loopAnimator.isStarted) loopAnimator.start()
+        if (animating && !loopAnimator.isStarted) loopAnimator.start()
+        restartEyes()
     }
 
     override fun onDetachedFromWindow() {
         loopAnimator.cancel()
+        removeCallbacks(eyeTicker)
         pulseAnimator?.cancel()
         pulseAnimator = null
         super.onDetachedFromWindow()
@@ -207,6 +315,51 @@ class ChatHeadBubbleView(
             }
         canvas.drawCircle(cx, cy, badgeR - rimPaint.strokeWidth / 2f, rimPaint)
 
+        val icon = appIcon
+        if (icon != null && !icon.isRecycled) {
+            drawAppIcon(canvas, icon, cx, cy, badgeR)
+        } else {
+            drawEmblem(canvas, cx, cy, badgeR, breath)
+        }
+
+        if (eyesEnabled) drawEyes(canvas, cx, cy, badgeR, icon != null)
+
+        canvas.restore()
+
+        if (hasUnreadPulse && !inDismissZone) {
+            val dotR = 4.5f * density
+            val dx = cx + badgeR * 0.66f
+            val dy = cy - badgeR * 0.66f
+            canvas.drawCircle(dx, dy, dotR, badgePaint)
+            canvas.drawCircle(dx, dy, dotR, badgeBorderPaint)
+        }
+    }
+
+    private fun drawAppIcon(
+        canvas: Canvas,
+        icon: Bitmap,
+        cx: Float,
+        cy: Float,
+        badgeR: Float,
+    ) {
+        val shader = BitmapShader(icon, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        val side = minOf(icon.width, icon.height).toFloat().coerceAtLeast(1f)
+        val scale = badgeR * 2f / side
+        iconMatrix.reset()
+        iconMatrix.setScale(scale, scale)
+        iconMatrix.postTranslate(cx - icon.width * scale / 2f, cy - icon.height * scale / 2f)
+        shader.setLocalMatrix(iconMatrix)
+        iconPaint.shader = shader
+        canvas.drawCircle(cx, cy, badgeR - rimPaint.strokeWidth, iconPaint)
+    }
+
+    private fun drawEmblem(
+        canvas: Canvas,
+        cx: Float,
+        cy: Float,
+        badgeR: Float,
+        breath: Float,
+    ) {
         val orbitR = badgeR * 0.48f
         canvas.save()
         canvas.rotate(-28f, cx, cy)
@@ -236,15 +389,41 @@ class ChatHeadBubbleView(
         slashPath.moveTo(cx - slashLen * 0.65f, cy + slashLen * 0.72f + slashShift)
         slashPath.lineTo(cx + slashLen * 0.72f, cy - slashLen * 0.65f + slashShift)
         canvas.drawPath(slashPath, slashPaint)
+    }
 
-        canvas.restore()
-
-        if (hasUnreadPulse && !inDismissZone) {
-            val dotR = 4.5f * density
-            val dx = cx + badgeR * 0.66f
-            val dy = cy - badgeR * 0.66f
-            canvas.drawCircle(dx, dy, dotR, badgePaint)
-            canvas.drawCircle(dx, dy, dotR, badgeBorderPaint)
+    private fun drawEyes(
+        canvas: Canvas,
+        cx: Float,
+        cy: Float,
+        badgeR: Float,
+        onIcon: Boolean,
+    ) {
+        val now = SystemClock.uptimeMillis()
+        val diameter = badgeR * 2f
+        val left = cx - badgeR
+        val top = cy - badgeR
+        val eyeW = eyeStyle.size * diameter
+        val eyeH = eyeW * 1.55f
+        val openness = if (blinkStartedAt >= 0L) ChatHeadEyes.blinkOpenness(now - blinkStartedAt) else 1f
+        if (blinkStartedAt >= 0L && now - blinkStartedAt >= ChatHeadEyes.BLINK_MS) blinkStartedAt = -1L
+        val bounce = if (alertStartedAt >= 0L) ChatHeadEyes.alertBounce(now - alertStartedAt) else 0f
+        if (alertStartedAt >= 0L && now - alertStartedAt >= ChatHeadEyes.ALERT_MS) alertStartedAt = -1L
+        val alertScale = if (alertStartedAt >= 0L) 1.18f else 1f
+        val baseY = top + eyeStyle.centerY * diameter + bounce * eyeH * 0.35f
+        val shiftX = gaze.x * eyeW * 0.45f
+        val shiftY = gaze.y * eyeH * 0.3f
+        val eyeColor = if (onIcon) 0xFF111418.toInt() else 0xFFE6EDF3.toInt()
+        for (side in intArrayOf(-1, 1)) {
+            val ex = left + (eyeStyle.centerX + side * eyeStyle.spacing / 2f) * diameter
+            val halfH = eyeH * openness * alertScale / 2f
+            val halfW = eyeW * alertScale / 2f
+            eyePaint.color = eyeColor
+            val rect = RectF(ex - halfW + shiftX, baseY - halfH + shiftY, ex + halfW + shiftX, baseY + halfH + shiftY)
+            canvas.drawOval(rect, eyePaint)
+            if (openness > 0.5f) {
+                eyePaint.color = if (onIcon) 0xCCFFFFFF.toInt() else 0xCC0D1117.toInt()
+                canvas.drawCircle(rect.centerX() + halfW * 0.3f, rect.centerY() - halfH * 0.35f, halfW * 0.22f, eyePaint)
+            }
         }
     }
 }

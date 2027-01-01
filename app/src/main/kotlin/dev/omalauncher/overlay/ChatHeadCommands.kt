@@ -1,5 +1,6 @@
 package dev.omalauncher.overlay
 
+import dev.omalauncher.ScreenAgent
 import dev.omalauncher.linux.PhoneAnswer
 import dev.omalauncher.widgets.lang.Lst
 import dev.omalauncher.widgets.lang.Obj
@@ -51,8 +52,66 @@ class ChatHeadCommands(
                 PhoneAnswer.Ok(status())
             }
             "bots" -> handleBots(args.drop(1))
+            "eyes" -> handleEyes(args.drop(1))
+            "immersive" -> handleImmersive(args.drop(1))
+            "hide-apps" -> handleHideApps(args.drop(1))
             else -> PhoneAnswer.Usage(USAGE)
         }
+    }
+
+    private fun onOff(value: String?): Boolean? =
+        when (value?.lowercase()) {
+            "on", "true", "1" -> true
+            "off", "false", "0" -> false
+            else -> null
+        }
+
+    private fun handleEyes(args: List<String>): PhoneAnswer {
+        val store = chatHead.store
+        val sub = args.firstOrNull()?.takeIf { it.isNotEmpty() }
+        if (sub == null) return PhoneAnswer.Ok(status())
+        if (sub == "place") {
+            val nums = args.drop(1).map { it.toFloatOrNull() }
+            if (nums.size != 4 || nums.any { it == null }) return PhoneAnswer.Usage("chathead eyes place <center-x> <center-y> <spacing> <size>")
+            store.eyeStyle = ChatHeadEyes.style(nums[0]!!, nums[1]!!, nums[2]!!, nums[3]!!)
+            chatHead.refreshAppearance()
+            return PhoneAnswer.Ok(status())
+        }
+        val on = onOff(sub) ?: return PhoneAnswer.Usage("chathead eyes [on | off | place <center-x> <center-y> <spacing> <size>]")
+        store.eyesEnabled = on
+        chatHead.refreshAppearance()
+        return PhoneAnswer.Ok(status())
+    }
+
+    private fun handleImmersive(args: List<String>): PhoneAnswer {
+        val sub = args.firstOrNull()?.takeIf { it.isNotEmpty() } ?: return PhoneAnswer.Ok(status())
+        val on = onOff(sub) ?: return PhoneAnswer.Usage("chathead immersive [on | off]")
+        chatHead.store.hideInImmersive = on
+        chatHead.refreshAppearance()
+        return PhoneAnswer.Ok(status())
+    }
+
+    private fun handleHideApps(args: List<String>): PhoneAnswer {
+        val store = chatHead.store
+        val sub = args.firstOrNull()?.takeIf { it.isNotEmpty() } ?: "list"
+        when (sub) {
+            "list" -> Unit
+            "add" -> {
+                val apps = ChatHeadVisibility.parseApps(args.drop(1).joinToString(","))
+                if (apps.isEmpty()) return PhoneAnswer.Usage("chathead hide-apps add <package> [package...]")
+                store.hiddenApps = store.hiddenApps + apps
+            }
+            "remove" -> {
+                val apps = ChatHeadVisibility.parseApps(args.drop(1).joinToString(","))
+                if (apps.isEmpty()) return PhoneAnswer.Usage("chathead hide-apps remove <package> [package...]")
+                store.hiddenApps = store.hiddenApps - apps
+            }
+            "set" -> store.hiddenApps = ChatHeadVisibility.parseApps(args.drop(1).joinToString(","))
+            "clear" -> store.hiddenApps = emptySet()
+            else -> return PhoneAnswer.Usage("chathead hide-apps [list | add <package...> | remove <package...> | set <package...> | clear]")
+        }
+        chatHead.refreshAppearance()
+        return PhoneAnswer.Ok(Lst(store.hiddenApps.map { Str(it) }))
     }
 
     private fun handleBots(args: List<String>): PhoneAnswer {
@@ -91,6 +150,10 @@ class ChatHeadCommands(
                 "pinnedApp" to Str(chatHead.pinnedApp),
                 "pinnedCommand" to Str(chatHead.pinnedCommand),
                 "bots" to botsValue(),
+                "eyes" to bool(chatHead.store.eyesEnabled),
+                "hideInImmersive" to bool(chatHead.store.hideInImmersive),
+                "hiddenApps" to Lst(chatHead.store.hiddenApps.map { Str(it) }),
+                "screenReaderOn" to bool(ScreenAgent.on),
             ),
         )
 
@@ -107,6 +170,6 @@ class ChatHeadCommands(
         )
 
     companion object {
-        const val USAGE = "chathead [status | on | off | open | close | pulse | pin <app> [cmd] | bots ...]"
+        const val USAGE = "chathead [status | on | off | open | close | pulse | pin <app> [cmd] | bots ... | eyes ... | immersive on|off | hide-apps ...]"
     }
 }

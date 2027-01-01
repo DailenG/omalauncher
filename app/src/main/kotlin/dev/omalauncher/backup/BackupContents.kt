@@ -107,6 +107,13 @@ object BackupContents {
                             "pinned_app" to String::class,
                             "pinned_command" to String::class,
                             "bots" to String::class,
+                            "eyes" to Boolean::class,
+                            "eye_x" to Float::class,
+                            "eye_y" to Float::class,
+                            "eye_spacing" to Float::class,
+                            "eye_size" to Float::class,
+                            "hide_immersive" to Boolean::class,
+                            "hidden_apps" to String::class,
                         ),
                 ),
         )

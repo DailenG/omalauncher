@@ -187,6 +187,7 @@ class Runtime(
             },
             isLinuxRunning = { linux.running },
             openSettingsPage = { openSettings(SettingsPage.Linux) },
+            rootfs = { proot.rootfs },
         )
     }
 

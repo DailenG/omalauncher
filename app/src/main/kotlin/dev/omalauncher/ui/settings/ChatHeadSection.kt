@@ -62,6 +62,16 @@ internal fun ChatHeadSection(runtime: Runtime) {
     var pinnedCmdInput by remember(chatHead.pinnedCommand) { mutableStateOf(chatHead.pinnedCommand) }
     var botNameInput by remember { mutableStateOf("") }
     var botIdInput by remember { mutableStateOf("") }
+    val store = chatHead.store
+    var eyesOn by remember { mutableStateOf(store.eyesEnabled) }
+    var immersiveHide by remember { mutableStateOf(store.hideInImmersive) }
+    val style = store.eyeStyle
+    var eyeX by remember { mutableStateOf(style.centerX.toString()) }
+    var eyeY by remember { mutableStateOf(style.centerY.toString()) }
+    var eyeSpacing by remember { mutableStateOf(style.spacing.toString()) }
+    var eyeSize by remember { mutableStateOf(style.size.toString()) }
+    var hiddenAppsInput by remember { mutableStateOf(store.hiddenApps.joinToString(", ")) }
+    var hiddenAppsShown by remember { mutableStateOf(store.hiddenApps.joinToString(", ")) }
 
     Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BasicText(
@@ -128,6 +138,92 @@ internal fun ChatHeadSection(runtime: Runtime) {
                 botNameInput = ""
                 botIdInput = ""
             }
+        }
+    }
+
+    Spacer(Modifier.height(8.dp))
+
+    SwitchRow(
+        title = stringResource(R.string.chathead_eyes_title),
+        status = stringResource(R.string.chathead_eyes_status),
+        on = eyesOn,
+        turnOn = {
+            store.eyesEnabled = true
+            eyesOn = true
+            chatHead.refreshAppearance()
+        },
+        turnOff = {
+            store.eyesEnabled = false
+            eyesOn = false
+            chatHead.refreshAppearance()
+        },
+    )
+
+    Spacer(Modifier.height(8.dp))
+
+    Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        BasicText(
+            stringResource(R.string.chathead_eye_place_heading),
+            style = Mono.copy(fontSize = TextSize.Item),
+        )
+        BasicText(
+            stringResource(R.string.chathead_eye_place_hint),
+            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+        )
+        SettingsInputRow(stringResource(R.string.chathead_eye_x_label), eyeX) { eyeX = it }
+        SettingsInputRow(stringResource(R.string.chathead_eye_y_label), eyeY) { eyeY = it }
+        SettingsInputRow(stringResource(R.string.chathead_eye_spacing_label), eyeSpacing) { eyeSpacing = it }
+        SettingsInputRow(stringResource(R.string.chathead_eye_size_label), eyeSize) { eyeSize = it }
+        SmallChipButton(stringResource(R.string.chathead_save)) {
+            val x = eyeX.toFloatOrNull()
+            val y = eyeY.toFloatOrNull()
+            val spacing = eyeSpacing.toFloatOrNull()
+            val size = eyeSize.toFloatOrNull()
+            if (x != null && y != null && spacing != null && size != null) {
+                store.eyeStyle = dev.omalauncher.overlay.ChatHeadEyes.style(x, y, spacing, size)
+                chatHead.refreshAppearance()
+            }
+        }
+    }
+
+    Spacer(Modifier.height(8.dp))
+
+    SwitchRow(
+        title = stringResource(R.string.chathead_immersive_title),
+        status = stringResource(R.string.chathead_immersive_status),
+        on = immersiveHide,
+        turnOn = {
+            store.hideInImmersive = true
+            immersiveHide = true
+            chatHead.refreshAppearance()
+        },
+        turnOff = {
+            store.hideInImmersive = false
+            immersiveHide = false
+            chatHead.refreshAppearance()
+        },
+    )
+
+    Spacer(Modifier.height(8.dp))
+
+    Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        BasicText(
+            stringResource(R.string.chathead_hide_apps_heading),
+            style = Mono.copy(fontSize = TextSize.Item),
+        )
+        BasicText(
+            stringResource(R.string.chathead_hide_apps_hint),
+            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+        )
+        SettingsInputRow(stringResource(R.string.chathead_hide_apps_label), hiddenAppsInput) { hiddenAppsInput = it }
+        SmallChipButton(stringResource(R.string.chathead_save)) {
+            store.hiddenApps = dev.omalauncher.overlay.ChatHeadVisibility.parseApps(hiddenAppsInput)
+            hiddenAppsShown = store.hiddenApps.joinToString(", ")
+            hiddenAppsInput = hiddenAppsShown
+            chatHead.refreshAppearance()
+        }
+        if (hiddenAppsShown.isNotEmpty()) {
+            BasicText(hiddenAppsShown, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
         }
     }
 }
