@@ -1,5 +1,7 @@
 package dev.omalauncher.linux
 
+import dev.omalauncher.overlay.ChatHeadCommands
+import dev.omalauncher.overlay.ChatHeadController
 import dev.omalauncher.widgets.lang.Json
 import dev.omalauncher.widgets.lang.Lst
 import dev.omalauncher.widgets.lang.Null
@@ -24,6 +26,7 @@ class LauncherCommands(
     private val surroundings: () -> Surroundings,
     private val link: () -> ComputerLink,
     private val deviceSync: () -> DeviceSync,
+    private val chatHead: () -> ChatHeadController,
 ) {
     val all: Map<String, PhoneCommand> =
         linkedMapOf(
@@ -35,6 +38,7 @@ class LauncherCommands(
             "sms" to { args -> history.sms(args) },
             "link" to { args -> link().handle(args, deviceSync()) },
             "devices" to { args -> link().devices(args, deviceSync()) },
+            "chathead" to { args -> ChatHeadCommands(chatHead()).handle(args) },
         )
 
     private suspend fun environment(): PhoneAnswer {

@@ -124,7 +124,7 @@ internal object AgentGuide {
         The phone's approximate location, its calendar, the AirPods connected to it, its paired Bluetooth
         devices, its battery, what its air pressure, light, temperature and humidity sensors read and the
         steps walked today are
-        `omalauncher location`, `omalauncher calendar [days]`, `omalauncher airpods`, `omalauncher bluetooth`,
+        `omalauncher location`, `omalauncher calendar [days]`, `omalauncher airpods`, `omalauncher bluetooth`, `omalauncher chathead`,
         `omalauncher battery`, `omalauncher environment` and `omalauncher steps`
         (JSON; `omalauncher --help` says more), where the launcher was allowed them.
         `omalauncher calls [count]` lists the latest calls and `omalauncher sms [count]` the latest text conversations;

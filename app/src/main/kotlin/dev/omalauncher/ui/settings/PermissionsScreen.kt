@@ -180,6 +180,18 @@ fun PermissionsScreen(
                 } else {
                     null
                 },
+                if (context.declares(Manifest.permission.SYSTEM_ALERT_WINDOW)) {
+                    val overlaySettings: () -> Unit = { runtime.chatHead.openOverlayPermissionSettings() }
+                    Permission(
+                        R.string.permissions_overlay,
+                        stringResource(R.string.permissions_overlay_uses),
+                        runtime.chatHead.hasPermission,
+                        overlaySettings,
+                        overlaySettings,
+                    )
+                } else {
+                    null
+                },
                 if (ScreenAgent.declared(context)) {
                     val accessibility: () -> Unit = { runCatching { context.startActivity(ScreenAgent.settings()) } }
                     Permission(

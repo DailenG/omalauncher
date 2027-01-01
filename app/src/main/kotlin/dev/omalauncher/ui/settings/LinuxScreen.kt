@@ -134,6 +134,10 @@ private fun Installed(runtime: Runtime) {
     }
     Spacer(Modifier.height(8.dp))
     CpuPinningRow(runtime)
+    if (runtime.chatHead.available) {
+        Spacer(Modifier.height(8.dp))
+        ChatHeadSection(runtime)
+    }
     Spacer(Modifier.height(16.dp))
     RemoveLinux(runtime.linux::remove)
 }

@@ -97,6 +97,18 @@ object BackupContents {
             "editor" to Prefs(keys = mapOf("wrap" to BackupPart.Settings), leftOut = setOf("recent"), types = mapOf("wrap" to Boolean::class)),
             "speech" to Prefs(BackupPart.Settings, types = mapOf("parakeet" to Boolean::class, "supertonic" to Boolean::class)),
             "announcements" to Prefs(BackupPart.Settings, types = mapOf("off" to Boolean::class, "dismissed" to Set::class)),
+            "chat_head" to
+                Prefs(
+                    BackupPart.Settings,
+                    leftOut = setOf("bubble_y", "bubble_right", "panel_w_dp", "panel_h_dp", "panel_x", "panel_y"),
+                    types =
+                        mapOf(
+                            "enabled" to Boolean::class,
+                            "pinned_app" to String::class,
+                            "pinned_command" to String::class,
+                            "bots" to String::class,
+                        ),
+                ),
         )
 
     val leftOutPrefs = setOf("app_usage", "github", "link", "calls", "steps", "screen_agent", "assistant", "permissions_refused")

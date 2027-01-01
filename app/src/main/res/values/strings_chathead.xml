@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string translatable="false" name="chathead_notification_channel">Chat head overlay</string>
+    <string translatable="false" name="chathead_notification_title">Chat head active</string>
+    <string translatable="false" name="chathead_notification_text">Keeping %1$s and Linux ready</string>
+    <string translatable="false" name="chathead_notification_hide">Hide</string>
+
+    <string translatable="false" name="chathead_settings_title">chat head overlay</string>
+    <string translatable="false" name="chathead_settings_needs_permission">needs draw over other apps permission</string>
+    <string translatable="false" name="chathead_settings_on">floating bubble active · pinned: %1$s</string>
+    <string translatable="false" name="chathead_settings_off">floating bubble for Linux apps</string>
+
+    <string translatable="false" name="chathead_pinned_heading">pinned linux app</string>
+    <string translatable="false" name="chathead_pinned_app_label">window match (app id or title)</string>
+    <string translatable="false" name="chathead_pinned_cmd_label">launch command</string>
+    <string translatable="false" name="chathead_save">save</string>
+    <string translatable="false" name="chathead_test_pulse">test pulse</string>
+
+    <string translatable="false" name="chathead_bots_heading">bot switcher (long-press)</string>
+    <string translatable="false" name="chathead_bots_hint">opens grokbot://app/v1/agent?id=&lt;id&gt; in Grok Bot</string>
+    <string translatable="false" name="chathead_bot_name_label">bot name</string>
+    <string translatable="false" name="chathead_bot_id_label">agent id</string>
+    <string translatable="false" name="chathead_add_bot">add bot</string>
+    <string translatable="false" name="chathead_remove">remove</string>
+
+    <string translatable="false" name="permissions_overlay">draw over other apps</string>
+    <string translatable="false" name="permissions_overlay_uses">floating chat head bubble over other apps</string>
+    <string translatable="false" name="chathead_bubble_desc">Chat head overlay bubble</string>
+</resources>
