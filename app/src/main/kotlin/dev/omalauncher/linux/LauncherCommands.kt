@@ -20,6 +20,7 @@ class LauncherCommands(
     private val steps: StepCounter,
     private val airpods: () -> AirPods,
     private val bluetooth: () -> BluetoothDevices,
+    private val history: HistoryCommands,
     private val surroundings: () -> Surroundings,
     private val link: () -> ComputerLink,
     private val deviceSync: () -> DeviceSync,
@@ -30,6 +31,8 @@ class LauncherCommands(
             "steps" to { _ -> steps() },
             "airpods" to { args -> airpods(args.getOrNull(0)?.takeIf { it.isNotEmpty() }, args.getOrNull(1)) },
             "bluetooth" to { args -> bluetooth(args.getOrNull(0)?.takeIf { it.isNotEmpty() }) },
+            "calls" to { args -> history.calls(args) },
+            "sms" to { args -> history.sms(args) },
             "link" to { args -> link().handle(args, deviceSync()) },
             "devices" to { args -> link().devices(args, deviceSync()) },
         )

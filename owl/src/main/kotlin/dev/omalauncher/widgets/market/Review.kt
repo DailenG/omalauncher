@@ -233,6 +233,8 @@ class Review(
                 Regex("""^read the phone's approximate location""") to "knows roughly where the phone is; check where it sends that",
                 Regex("""^read how many steps you walked""") to "knows how much you walk each day; check where it sends that",
                 Regex("""^read events in the phone's calendars""") to "sees calendar event titles, times and locations; check nothing sends them elsewhere",
+                Regex("""(?m)^(?!place phone calls when you tap$)[^\n]*?(?:^|[^\w.-])(omalauncher|phone)\s+calls\b""") to "sees who you called and were called by, and your contacts; check nothing sends them elsewhere",
+                Regex("""(^|[^\w.-])(omalauncher|phone)\s+sms\b""") to "sees your text messages, login codes too; check nothing sends them elsewhere",
                 Regex("""^read the phone's calls and contacts""") to "sees who you called and were called by, and your contacts; check nothing sends them elsewhere",
                 Regex("""^place phone calls""") to "places phone calls as you; check which numbers it calls and when",
                 Regex("""^delete calls from the call log""") to "deletes calls from the phone's call log; check it deletes only the one you swiped or tapped",

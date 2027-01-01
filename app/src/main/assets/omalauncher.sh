@@ -1,5 +1,5 @@
 #!/bin/bash
-# omalauncher: the phone's location, calendar, AirPods, Bluetooth devices, battery, sensors and steps as JSON,
+# omalauncher: the phone's location, calendar, AirPods, Bluetooth devices, calls, texts, battery, sensors and steps as JSON,
 # notifications and Android's share sheet, the phone folders the user let
 # Linux reach, and the screen, for agents and scripts (see PhoneBridge.kt). Only what the launcher was already allowed; nothing here
 # asks for a permission. Drops a request into the launcher's inbox and waits.
@@ -28,6 +28,29 @@ usage: omalauncher location       {lat, lon, accuracy (metres), time}, approxima
                                   null where unknown
        omalauncher bluetooth connected
                                   only the ones connected now
+       omalauncher calls [count]  the latest calls, newest first, 20 unless given
+                                  (at most 500): [{name, number, type, time,
+                                  duration (seconds)}]; type is incoming,
+                                  outgoing, missed, rejected, blocked, voicemail,
+                                  answeredElsewhere or unknown
+       omalauncher sms [count]    the latest text conversations, newest first, 10
+                                  unless given (at most 200): [{thread, name,
+                                  number, text, time, outgoing}], text the last
+                                  message. SMS only: no MMS, RCS or chat apps
+       omalauncher sms <number> [count]
+                                  the latest messages with a phone number of 4
+                                  digits or more, newest first, 20 unless given
+                                  (at most 200): [{id, thread, name, number,
+                                  text, time, outgoing, failed, read}]
+       omalauncher sms number <number> [count]
+                                  the same for any number or sender: a number of
+                                  1 to 3 digits alone is a count (sms number 611,
+                                  sms number DHL)
+       omalauncher sms thread <id> [count]
+                                  the same for a thread of \`omalauncher sms\`
+                                  calls and sms only read, and need the launcher
+                                  from GitHub or F-Droid; name is null where
+                                  unknown or contacts aren't allowed
        omalauncher battery        {level, charging, status, plugged, saver,
                                   temp, voltage, health, technology, cycles}
        omalauncher environment    {pressure (hPa), altitude (m, from the
@@ -168,6 +191,25 @@ absolute() {
   esac
 }
 
+count_to() {
+  [ $# -eq 2 ] && [[ $2 =~ ^[0-9]{1,3}$ ]] && ((10#$2 >= 1 && 10#$2 <= $1))
+}
+
+sms_words() {
+  local digits=${1-}
+  digits=${digits//[!0-9]/}
+  if [ "${1-}" = thread ]; then
+    [[ ${2-} =~ ^[0-9]{1,18}$ ]] || return 1
+    shift 2
+  elif [ "${1-}" = number ]; then
+    [[ ${2-} == *[[:alnum:]]* ]] || return 1
+    shift 2
+  elif [ ${#digits} -ge 4 ] && [[ $1 != *[!0-9+\(\)\ ./-]* ]]; then
+    shift
+  fi
+  [ $# -eq 0 ] || count_to 200 "$@"
+}
+
 [ $# -ge 1 ] || usage
 case $1 in
   -h | --help | help) usage help ;;
@@ -200,6 +242,8 @@ case $1 in
   calendar) [ $# -le 2 ] || usage ;;
   airpods) [ $# -le 3 ] || usage ;;
   bluetooth) [ $# -le 2 ] && { [ $# -eq 1 ] || [ "$2" = connected ]; } || usage ;;
+  calls) [ $# -eq 1 ] || count_to 500 "${@:2}" || usage ;;
+  sms) sms_words "${@:2}" || usage ;;
   notify) [ $# -ge 2 ] && [ $# -le 3 ] && [ -n "$2" ] || usage ;;
   share)
     [ $# -ge 2 ] || usage

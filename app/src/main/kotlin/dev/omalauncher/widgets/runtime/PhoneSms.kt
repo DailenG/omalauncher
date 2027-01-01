@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.database.Cursor
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -223,25 +224,12 @@ class PhoneSms(
         val out = ArrayList<SmsMessage>()
         context.contentResolver.query(
             Telephony.Sms.CONTENT_URI,
-            arrayOf(Telephony.Sms._ID, Telephony.Sms.THREAD_ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms.READ),
-            "${Telephony.Sms.TYPE} != ${Telephony.Sms.MESSAGE_TYPE_DRAFT}",
+            SmsRows.COLUMNS,
+            SmsRows.NO_DRAFTS,
             null,
-            "${Telephony.Sms.DATE} DESC",
+            SmsRows.NEWEST_FIRST,
         )?.use { c ->
-            while (out.size < MAX_MESSAGES && c.moveToNext()) {
-                val type = c.getInt(5)
-                out +=
-                    SmsMessage(
-                        id = c.getLong(0).toString(),
-                        thread = c.getLong(1).toString(),
-                        address = c.getString(2).orEmpty(),
-                        text = c.getString(3).orEmpty(),
-                        time = c.getLong(4),
-                        outgoing = type != Telephony.Sms.MESSAGE_TYPE_INBOX,
-                        failed = type == Telephony.Sms.MESSAGE_TYPE_FAILED,
-                        read = c.getInt(6) != 0,
-                    )
-            }
+            while (out.size < MAX_MESSAGES && c.moveToNext()) out += SmsRows.read(c)
         }
         if (!withNames) return out
         return SmsNames.named(out, runCatching { namesByNumber() }.getOrDefault(emptyMap()))
@@ -274,6 +262,28 @@ class PhoneSms(
     private companion object {
         const val MAX_MESSAGES = 1000
         val ASKED = listOf(Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS, Manifest.permission.READ_CONTACTS)
+    }
+}
+
+internal object SmsRows {
+    val COLUMNS = arrayOf(Telephony.Sms._ID, Telephony.Sms.THREAD_ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms.READ)
+    const val NO_DRAFTS = "${Telephony.Sms.TYPE} != ${Telephony.Sms.MESSAGE_TYPE_DRAFT}"
+    const val NEWEST_FIRST = "${Telephony.Sms.DATE} DESC"
+
+    fun thread(c: Cursor): String = c.getLong(1).toString()
+
+    fun read(c: Cursor): SmsMessage {
+        val type = c.getInt(5)
+        return SmsMessage(
+            id = c.getLong(0).toString(),
+            thread = thread(c),
+            address = c.getString(2).orEmpty(),
+            text = c.getString(3).orEmpty(),
+            time = c.getLong(4),
+            outgoing = type != Telephony.Sms.MESSAGE_TYPE_INBOX,
+            failed = type == Telephony.Sms.MESSAGE_TYPE_FAILED,
+            read = c.getInt(6) != 0,
+        )
     }
 }
 

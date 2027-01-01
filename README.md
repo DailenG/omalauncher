@@ -100,6 +100,9 @@ omalauncher environment       # air pressure, altitude, light, temperature, humi
 omalauncher steps             # the steps walked today
 omalauncher airpods anc       # the connected AirPods: read them, or change a mode or setting
 omalauncher bluetooth         # the paired Bluetooth devices: connected or not, profiles, battery
+omalauncher calls 50          # the latest calls, 20 if not given (GitHub/F-Droid build)
+omalauncher sms               # the latest text conversations, read only (GitHub/F-Droid build)
+omalauncher sms +4915123456789 50           # the latest messages with a number; also sms thread <id>, sms number <number>
 omalauncher notify "build done" "all tests passed"
 omalauncher share report.pdf  # Android's share sheet, for you to pick an app
 omalauncher folders           # the phone folders you let Linux reach
