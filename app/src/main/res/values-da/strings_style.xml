@@ -168,4 +168,8 @@
     <string name="gestures_swipe_down_right">stryg ned, højre halvdel</string>
     <string name="gestures_same">som stryg ned</string>
     <string name="gestures_app">en app…</string>
+    <string name="style_system_wallpaper">system</string>
+    <string name="style_system_wallpaper_showing">viser androids levende baggrund</string>
+    <string name="style_system_wallpaper_covered">android har en levende baggrund; vælg system for at vise den</string>
+    <string name="style_system_wallpaper_static">viser androids baggrund</string>
 </resources>

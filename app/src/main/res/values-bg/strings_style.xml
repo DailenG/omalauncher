@@ -168,4 +168,8 @@
     <string name="gestures_swipe_down_right">плъзгане надолу, дясна половина</string>
     <string name="gestures_same">като плъзгане надолу</string>
     <string name="gestures_app">приложение…</string>
+    <string name="style_system_wallpaper">система</string>
+    <string name="style_system_wallpaper_showing">показва се анимираният тапет на android</string>
+    <string name="style_system_wallpaper_covered">android има анимиран тапет; изберете система, за да се покаже</string>
+    <string name="style_system_wallpaper_static">показва се тапетът на android</string>
 </resources>

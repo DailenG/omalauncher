@@ -168,4 +168,8 @@
     <string name="gestures_swipe_down_right">σύρσιμο προς τα κάτω, δεξί μισό</string>
     <string name="gestures_same">όπως το σύρσιμο προς τα κάτω</string>
     <string name="gestures_app">μια εφαρμογή…</string>
+    <string name="style_system_wallpaper">σύστημα</string>
+    <string name="style_system_wallpaper_showing">εμφανίζεται η ζωντανή ταπετσαρία του android</string>
+    <string name="style_system_wallpaper_covered">το android έχει ζωντανή ταπετσαρία· διάλεξε σύστημα για να εμφανιστεί</string>
+    <string name="style_system_wallpaper_static">εμφανίζεται η ταπετσαρία του android</string>
 </resources>

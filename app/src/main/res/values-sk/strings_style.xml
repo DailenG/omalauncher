@@ -172,4 +172,8 @@
     <string name="gestures_swipe_down_right">potiahnutie nadol, pravá polovica</string>
     <string name="gestures_same">rovnako ako potiahnutie nadol</string>
     <string name="gestures_app">aplikácia…</string>
+    <string name="style_system_wallpaper">systém</string>
+    <string name="style_system_wallpaper_showing">zobrazuje sa živá tapeta androidu</string>
+    <string name="style_system_wallpaper_covered">android má živú tapetu; vyberte systém, aby sa zobrazila</string>
+    <string name="style_system_wallpaper_static">zobrazuje sa tapeta androidu</string>
 </resources>

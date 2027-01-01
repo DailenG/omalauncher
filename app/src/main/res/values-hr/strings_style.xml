@@ -170,4 +170,8 @@
     <string name="gestures_swipe_down_right">povlačenje prema dolje, desna polovica</string>
     <string name="gestures_same">isto kao povlačenje prema dolje</string>
     <string name="gestures_app">aplikacija…</string>
+    <string name="style_system_wallpaper">sustav</string>
+    <string name="style_system_wallpaper_showing">prikazuje se androidova živa pozadina</string>
+    <string name="style_system_wallpaper_covered">android ima živu pozadinu; odaberite sustav da se prikaže</string>
+    <string name="style_system_wallpaper_static">prikazuje se androidova pozadina</string>
 </resources>

@@ -170,4 +170,8 @@
     <string name="gestures_swipe_down_right">glisare în jos, jumătatea dreaptă</string>
     <string name="gestures_same">ca la glisare în jos</string>
     <string name="gestures_app">o aplicație…</string>
+    <string name="style_system_wallpaper">sistem</string>
+    <string name="style_system_wallpaper_showing">se afișează imaginea de fundal animată android</string>
+    <string name="style_system_wallpaper_covered">android are o imagine de fundal animată; alege sistem pentru a o afișa</string>
+    <string name="style_system_wallpaper_static">se afișează imaginea de fundal android</string>
 </resources>

@@ -172,4 +172,8 @@
     <string name="gestures_swipe_down_right">vlečenje navzdol, desna polovica</string>
     <string name="gestures_same">enako kot vlečenje navzdol</string>
     <string name="gestures_app">aplikacija…</string>
+    <string name="style_system_wallpaper">sistem</string>
+    <string name="style_system_wallpaper_showing">prikazuje se androidovo živo ozadje</string>
+    <string name="style_system_wallpaper_covered">android ima živo ozadje; izberite sistem, da se prikaže</string>
+    <string name="style_system_wallpaper_static">prikazuje se androidovo ozadje</string>
 </resources>

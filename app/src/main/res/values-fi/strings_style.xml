@@ -177,4 +177,8 @@
     <string name="gestures_swipe_down_right">pyyhkäisy alas, oikea puoli</string>
     <string name="gestures_same">sama kuin pyyhkäisy alas</string>
     <string name="gestures_app">sovellus…</string>
+    <string name="style_system_wallpaper">järjestelmä</string>
+    <string name="style_system_wallpaper_showing">näyttää androidin live-taustakuvan</string>
+    <string name="style_system_wallpaper_covered">androidissa on live-taustakuva; valitse järjestelmä näyttääksesi sen</string>
+    <string name="style_system_wallpaper_static">näyttää androidin taustakuvan</string>
 </resources>
