@@ -86,7 +86,7 @@ android {
         // en-XA and ar-XB: text that stays plain English or left-to-right there isn't in res/ yet.
         debug {
             isPseudoLocalesEnabled = true
-            applicationIdSuffix = ".debug"
+            applicationIdSuffix = ".xg"
         }
     }
 }
@@ -182,6 +182,20 @@ abstract class CheckPlayPermissions : DefaultTask() {
         checked.get().asFile.writeText(declared.joinToString("\n", postfix = "\n"))
     }
 }
+
+val xgLabelDir = layout.buildDirectory.dir("generated/xgLabel/res").get().asFile
+val xgLabel =
+    Regex("""<string name="app_name">(.*?)</string>""")
+        .find(file("src/debug/res/values/strings.xml").readText())!!
+        .groupValues[1]
+file("src/main/res").listFiles().orEmpty().forEach { dir ->
+    if (dir.name.startsWith("values-") && dir.listFiles().orEmpty().any { it.extension == "xml" && it.readText().contains("name=\"app_name\"") }) {
+        val target = File(File(xgLabelDir, dir.name), "strings.xml")
+        target.parentFile.mkdirs()
+        target.writeText("<resources>\n    <string name=\"app_name\">" + xgLabel + "</string>\n</resources>\n")
+    }
+}
+android.sourceSets.getByName("debug").res.srcDir(xgLabelDir)
 
 androidComponents {
     onVariants(selector().withFlavor("store" to "play")) { variant ->
