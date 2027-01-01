@@ -35,6 +35,8 @@ class WindowManager : WindowManagerHooks {
 
     var created: (XdgToplevel) -> Unit = {}
 
+    var opensInBackground: (XdgToplevel) -> Boolean = { false }
+
     var focusGained: (XdgToplevel) -> Unit = {}
 
     private val embedded = HashSet<XdgToplevel>()
@@ -66,7 +68,7 @@ class WindowManager : WindowManagerHooks {
             appWindows += toplevel
             val handle = "$session-${nextHandle++}"
             handles[handle] = toplevel
-            openAppWindow(handle)
+            if (!opensInBackground(toplevel)) openAppWindow(handle)
         }
     }
 

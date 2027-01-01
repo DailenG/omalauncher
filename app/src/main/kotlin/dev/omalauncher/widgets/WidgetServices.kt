@@ -622,7 +622,10 @@ class WidgetServices(
         }
         when (name) {
             "terminal" -> runtime.terminal("$arg; exec bash", args.getOrNull(1)?.toString() ?: arg.substringBefore(' '))
-            "app" -> runtime.launchApp(arg)
+            "app" -> {
+                runtime.noteManualLaunch(arg)
+                runtime.launchApp(arg)
+            }
             "url" -> if (!context.openUrl(arg)) Toast.makeText(context, context.getString(R.string.widgets_no_app_opens, arg), Toast.LENGTH_SHORT).show()
             "launcher" -> launcherAction?.invoke(arg)
             "media" -> media.control(arg, args.getOrNull(1))
