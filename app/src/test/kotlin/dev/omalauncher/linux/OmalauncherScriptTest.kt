@@ -169,9 +169,11 @@ class OmalauncherScriptTest {
     @Test fun bluetoothTakesNothingOrConnected() {
         for (args in listOf(arrayOf("bluetooth"), arrayOf("bluetooth", "connected"))) {
             assertEquals(0, run(*args).code)
-            assertEquals(args, received)
+            assertEquals(args.toList(), received)
         }
+        received = null
         assertEquals(2, run("bluetooth", "connected", "extra").code)
+        assertEquals(2, run("bluetooth", "paired").code)
         assertEquals(null, received)
     }
 

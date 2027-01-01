@@ -40,7 +40,6 @@ class BluetoothDevices(
         if (!granted) return Lst(emptyList())
         if (!enabled) return Lst(emptyList())
         val bonded = adapter?.bondedDevices?.sortedBy { it.address } ?: return Lst(emptyList())
-        // Read while the proxies are still open; a closed proxy answers nothing.
         val proxies = profiles()
         val online =
             try {
@@ -103,6 +102,7 @@ class BluetoothDevices(
     private fun connectedNow(device: BluetoothDevice): Boolean =
         isConnected?.let { method -> runCatching { method.invoke(device) as Boolean }.getOrDefault(false) } == true
 
+    @SuppressLint("MissingPermission")
     private fun type(device: BluetoothDevice) =
         when (device.type) {
             BluetoothDevice.DEVICE_TYPE_CLASSIC -> "classic"
@@ -121,15 +121,17 @@ class BluetoothDevices(
 
     companion object {
         val compare =
-            compareBy<Value>({ (it as Obj).fields["connected"] != bool(true) }, { (it.fields["name"] as? Str)?.v ?: "" }, { (it.fields["address"] as Str).v })
+            compareBy<Value>({ (it as Obj).fields["connected"] != bool(true) }, { ((it as Obj).fields["name"] as? Str)?.v ?: "" }, { ((it as Obj).fields["address"] as Str).v })
 
         private const val TAG = "bluetooth"
         private const val PROXY_MS = 2_000L
 
-        /** Android's profile constants are compile-time ints, so a phone without one just refuses the proxy. */
-        private val PROFILE_ORDER = listOf(BluetoothProfile.A2DP, BluetoothProfile.HEADSET, BluetoothProfile.HID_HOST, BluetoothProfile.HEARING_AID, BluetoothProfile.LE_AUDIO)
+        private const val HID_HOST = 4
 
-        private val PROFILE_NAMES = mapOf(BluetoothProfile.A2DP to "a2dp", BluetoothProfile.HEADSET to "headset", BluetoothProfile.HID_DEVICE to "hid", BluetoothProfile.HEARING_AID to "hearing aid", BluetoothProfile.LE_AUDIO to "le audio")
+        /** Android's profile constants are compile-time ints, so a phone without one just refuses the proxy. */
+        private val PROFILE_ORDER = listOf(BluetoothProfile.A2DP, BluetoothProfile.HEADSET, HID_HOST, BluetoothProfile.HEARING_AID, BluetoothProfile.LE_AUDIO)
+
+        private val PROFILE_NAMES = mapOf(BluetoothProfile.A2DP to "a2dp", BluetoothProfile.HEADSET to "headset", HID_HOST to "hid", BluetoothProfile.HEARING_AID to "hearing aid", BluetoothProfile.LE_AUDIO to "le audio")
 
         private val isConnected by lazy {
             runCatching { BluetoothDevice::class.java.getMethod("isConnected") }
