@@ -76,6 +76,10 @@ class ChatHeadStore(
                 putFloat(KEY_EYE_SIZE, value.size)
             }
 
+    var manualEyePlacement: Boolean
+        get() = prefs.getBoolean(KEY_EYE_MANUAL, false)
+        set(value) = prefs.edit { putBoolean(KEY_EYE_MANUAL, value) }
+
     var hideInImmersive: Boolean
         get() = prefs.getBoolean(KEY_HIDE_IMMERSIVE, true)
         set(value) = prefs.edit { putBoolean(KEY_HIDE_IMMERSIVE, value) }
@@ -114,6 +118,7 @@ class ChatHeadStore(
         private const val KEY_EYE_SIZE = "eye_size"
         private const val KEY_HIDE_IMMERSIVE = "hide_immersive"
         private const val KEY_HIDDEN_APPS = "hidden_apps"
+        private const val KEY_EYE_MANUAL = "eye_manual"
 
         
         fun buildBotUri(id: String): String? {

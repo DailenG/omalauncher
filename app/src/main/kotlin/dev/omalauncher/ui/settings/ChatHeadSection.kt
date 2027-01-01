@@ -181,8 +181,13 @@ internal fun ChatHeadSection(runtime: Runtime) {
             val size = eyeSize.toFloatOrNull()
             if (x != null && y != null && spacing != null && size != null) {
                 store.eyeStyle = dev.omalauncher.overlay.ChatHeadEyes.style(x, y, spacing, size)
+                store.manualEyePlacement = true
                 chatHead.refreshAppearance()
             }
+        }
+        SmallChipButton(stringResource(R.string.chathead_eye_auto)) {
+            store.manualEyePlacement = false
+            chatHead.refreshAppearance()
         }
     }
 

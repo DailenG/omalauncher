@@ -29,7 +29,7 @@
     <string translatable="false" name="chathead_eyes_title">bubble eyes</string>
     <string translatable="false" name="chathead_eyes_status">drawn eyes that glance around, blink, follow drags and look at you on a pulse</string>
     <string translatable="false" name="chathead_eye_place_heading">eye placement</string>
-    <string translatable="false" name="chathead_eye_place_hint">fractions of the icon: center x, center y, spacing between eyes, eye width</string>
+    <string translatable="false" name="chathead_eye_place_hint">optional override, fractions of the icon: center x, center y, spacing between eyes, eye width. by default the icon\'s own eyes are detected and animated; saving here draws placed eyes instead</string>
     <string translatable="false" name="chathead_eye_x_label">center x</string>
     <string translatable="false" name="chathead_eye_y_label">center y</string>
     <string translatable="false" name="chathead_eye_spacing_label">spacing</string>
@@ -39,4 +39,5 @@
     <string translatable="false" name="chathead_hide_apps_heading">hide over these apps</string>
     <string translatable="false" name="chathead_hide_apps_hint">package names, separated by commas. needs the screen reader accessibility service to be on</string>
     <string translatable="false" name="chathead_hide_apps_label">packages</string>
+    <string translatable="false" name="chathead_eye_auto">use detected eyes</string>
 </resources>

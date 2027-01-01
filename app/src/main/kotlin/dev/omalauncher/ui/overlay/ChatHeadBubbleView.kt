@@ -23,7 +23,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
+import dev.omalauncher.overlay.ChatHeadEyeDetect
 import dev.omalauncher.overlay.ChatHeadEyes
+import dev.omalauncher.overlay.EyeDetection
 import dev.omalauncher.overlay.EyeStyle
 import dev.omalauncher.overlay.Gaze
 
@@ -43,6 +45,11 @@ class ChatHeadBubbleView(
         }
 
     private var appIcon: Bitmap? = null
+    private var eyeDetection: EyeDetection? = null
+    private var erasedIcon: Bitmap? = null
+    private var eyeSprites: List<Bitmap> = emptyList()
+    private var manualEyes = false
+    private val spritePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private var eyesEnabled = true
     private var eyeStyle: EyeStyle = ChatHeadEyes.DEFAULT_STYLE
     private var animating = true
@@ -70,17 +77,31 @@ class ChatHeadBubbleView(
             }
         }
 
-    fun setAppIcon(icon: Bitmap?) {
+    fun setAppIcon(
+        icon: Bitmap?,
+        detection: EyeDetection? = null,
+    ) {
         appIcon = icon
+        eyeDetection = detection?.takeIf { it.eyes.size == 2 && icon != null }
+        val d = eyeDetection
+        if (d != null) {
+            erasedIcon = Bitmap.createBitmap(d.erased, d.width, d.height, Bitmap.Config.ARGB_8888)
+            eyeSprites = d.eyes.map { Bitmap.createBitmap(it.sprite, it.spriteWidth, it.spriteHeight, Bitmap.Config.ARGB_8888) }
+        } else {
+            erasedIcon = null
+            eyeSprites = emptyList()
+        }
         invalidate()
     }
 
     fun setEyes(
         enabled: Boolean,
         style: EyeStyle,
+        manual: Boolean,
     ) {
         eyesEnabled = enabled
         eyeStyle = style
+        manualEyes = manual
         restartEyes()
         invalidate()
     }
@@ -202,6 +223,7 @@ class ChatHeadBubbleView(
         }
 
     private val orbitRect = RectF()
+    private val clipPath = Path()
     private val slashPath = Path()
 
     private val loopAnimator =
@@ -316,13 +338,20 @@ class ChatHeadBubbleView(
         canvas.drawCircle(cx, cy, badgeR - rimPaint.strokeWidth / 2f, rimPaint)
 
         val icon = appIcon
+        val detected = eyeDetection
+        val erased = erasedIcon
+        val animateDetected = eyesEnabled && detected != null && erased != null && !erased.isRecycled && !manualEyes
         if (icon != null && !icon.isRecycled) {
-            drawAppIcon(canvas, icon, cx, cy, badgeR)
+            drawAppIcon(canvas, if (animateDetected) erased!! else icon, cx, cy, badgeR)
         } else {
             drawEmblem(canvas, cx, cy, badgeR, breath)
         }
 
-        if (eyesEnabled) drawEyes(canvas, cx, cy, badgeR, icon != null)
+        if (animateDetected) {
+            drawDetectedEyes(canvas, detected!!, cx, cy, badgeR)
+        } else if (eyesEnabled && manualEyes) {
+            drawEyes(canvas, cx, cy, badgeR, icon != null)
+        }
 
         canvas.restore()
 
@@ -389,6 +418,41 @@ class ChatHeadBubbleView(
         slashPath.moveTo(cx - slashLen * 0.65f, cy + slashLen * 0.72f + slashShift)
         slashPath.lineTo(cx + slashLen * 0.72f, cy - slashLen * 0.65f + slashShift)
         canvas.drawPath(slashPath, slashPaint)
+    }
+
+    private fun drawDetectedEyes(
+        canvas: Canvas,
+        detection: EyeDetection,
+        cx: Float,
+        cy: Float,
+        badgeR: Float,
+    ) {
+        val now = SystemClock.uptimeMillis()
+        val openness = if (blinkStartedAt >= 0L) ChatHeadEyes.blinkOpenness(now - blinkStartedAt) else 1f
+        if (blinkStartedAt >= 0L && now - blinkStartedAt >= ChatHeadEyes.BLINK_MS) blinkStartedAt = -1L
+        val bounce = if (alertStartedAt >= 0L) ChatHeadEyes.alertBounce(now - alertStartedAt) else 0f
+        if (alertStartedAt >= 0L && now - alertStartedAt >= ChatHeadEyes.ALERT_MS) alertStartedAt = -1L
+        val scale = badgeR * 2f / minOf(detection.width, detection.height).toFloat().coerceAtLeast(1f)
+        val originX = cx - detection.width * scale / 2f
+        val originY = cy - detection.height * scale / 2f
+        canvas.save()
+        clipPath.reset()
+        clipPath.addCircle(cx, cy, badgeR - rimPaint.strokeWidth, Path.Direction.CW)
+        canvas.clipPath(clipPath)
+        detection.eyes.forEachIndexed { index, eye ->
+            val sprite = eyeSprites.getOrNull(index) ?: return@forEachIndexed
+            if (sprite.isRecycled) return@forEachIndexed
+            val dx = ChatHeadEyeDetect.gazeOffset(gaze.x, eye.width)
+            val dy = ChatHeadEyeDetect.gazeOffset(gaze.y, eye.height) * 0.6f - bounce * eye.height * 0.12f
+            iconMatrix.reset()
+            iconMatrix.setTranslate(eye.spriteLeft.toFloat(), eye.spriteTop.toFloat())
+            iconMatrix.postScale(1f, openness, eye.centerX, eye.centerY)
+            iconMatrix.postTranslate(dx, dy)
+            iconMatrix.postScale(scale, scale)
+            iconMatrix.postTranslate(originX, originY)
+            canvas.drawBitmap(sprite, iconMatrix, spritePaint)
+        }
+        canvas.restore()
     }
 
     private fun drawEyes(

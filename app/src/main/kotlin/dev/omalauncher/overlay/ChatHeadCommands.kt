@@ -72,12 +72,18 @@ class ChatHeadCommands(
         if (sub == null) return PhoneAnswer.Ok(status())
         if (sub == "place") {
             val nums = args.drop(1).map { it.toFloatOrNull() }
-            if (nums.size != 4 || nums.any { it == null }) return PhoneAnswer.Usage("chathead eyes place <center-x> <center-y> <spacing> <size>")
+            if (args.getOrNull(1) == "auto") {
+                store.manualEyePlacement = false
+                chatHead.refreshAppearance()
+                return PhoneAnswer.Ok(status())
+            }
+            if (nums.size != 4 || nums.any { it == null }) return PhoneAnswer.Usage("chathead eyes place <center-x> <center-y> <spacing> <size> | auto")
             store.eyeStyle = ChatHeadEyes.style(nums[0]!!, nums[1]!!, nums[2]!!, nums[3]!!)
+            store.manualEyePlacement = true
             chatHead.refreshAppearance()
             return PhoneAnswer.Ok(status())
         }
-        val on = onOff(sub) ?: return PhoneAnswer.Usage("chathead eyes [on | off | place <center-x> <center-y> <spacing> <size>]")
+        val on = onOff(sub) ?: return PhoneAnswer.Usage("chathead eyes [on | off | place <center-x> <center-y> <spacing> <size> | place auto]")
         store.eyesEnabled = on
         chatHead.refreshAppearance()
         return PhoneAnswer.Ok(status())
@@ -151,6 +157,7 @@ class ChatHeadCommands(
                 "pinnedCommand" to Str(chatHead.pinnedCommand),
                 "bots" to botsValue(),
                 "eyes" to bool(chatHead.store.eyesEnabled),
+                "manualEyePlacement" to bool(chatHead.store.manualEyePlacement),
                 "hideInImmersive" to bool(chatHead.store.hideInImmersive),
                 "hiddenApps" to Lst(chatHead.store.hiddenApps.map { Str(it) }),
                 "screenReaderOn" to bool(ScreenAgent.on),
