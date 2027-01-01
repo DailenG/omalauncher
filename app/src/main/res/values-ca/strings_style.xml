@@ -170,4 +170,8 @@
     <string name="gestures_swipe_down_right">lliscar avall, meitat dreta</string>
     <string name="gestures_same">igual que lliscar avall</string>
     <string name="gestures_app">una aplicació…</string>
+    <string name="style_system_wallpaper">sistema</string>
+    <string name="style_system_wallpaper_showing">es mostra el fons de pantalla animat d\'android</string>
+    <string name="style_system_wallpaper_covered">android té un fons de pantalla animat; selecciona sistema per mostrar-lo</string>
+    <string name="style_system_wallpaper_static">es mostra el fons de pantalla d\'android</string>
 </resources>

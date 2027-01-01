@@ -181,4 +181,8 @@
     <string name="gestures_swipe_down_right">свайп униз, права половина</string>
     <string name="gestures_same">як свайп униз</string>
     <string name="gestures_app">додаток…</string>
+    <string name="style_system_wallpaper">система</string>
+    <string name="style_system_wallpaper_showing">показано живі шпалери android</string>
+    <string name="style_system_wallpaper_covered">в android є живі шпалери; виберіть систему, щоб їх бачити</string>
+    <string name="style_system_wallpaper_static">показано шпалери android</string>
 </resources>

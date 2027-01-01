@@ -221,4 +221,8 @@
     <string name="gestures_swipe_down_right">السحب للأسفل، النصف الأيمن</string>
     <string name="gestures_same">مثل السحب للأسفل</string>
     <string name="gestures_app">تطبيق…</string>
+    <string name="style_system_wallpaper">النظام</string>
+    <string name="style_system_wallpaper_showing">تظهر خلفية android المتحركة</string>
+    <string name="style_system_wallpaper_covered">لدى android خلفية متحركة؛ اختر النظام لإظهارها</string>
+    <string name="style_system_wallpaper_static">تظهر خلفية android</string>
 </resources>

@@ -168,4 +168,8 @@
     <string name="gestures_swipe_down_right">svep nedåt, höger halva</string>
     <string name="gestures_same">samma som svep nedåt</string>
     <string name="gestures_app">en app…</string>
+    <string name="style_system_wallpaper">system</string>
+    <string name="style_system_wallpaper_showing">visar androids levande bakgrund</string>
+    <string name="style_system_wallpaper_covered">android har en levande bakgrund; välj system för att visa den</string>
+    <string name="style_system_wallpaper_static">visar androids bakgrund</string>
 </resources>

@@ -168,4 +168,8 @@
     <string name="gestures_swipe_down_right">csúsztatás lefelé, jobb fél</string>
     <string name="gestures_same">mint a csúsztatás lefelé</string>
     <string name="gestures_app">egy alkalmazás…</string>
+    <string name="style_system_wallpaper">rendszer</string>
+    <string name="style_system_wallpaper_showing">az android élő háttérképe látható</string>
+    <string name="style_system_wallpaper_covered">az androidnak élő háttérképe van; válaszd a rendszert a megjelenítéséhez</string>
+    <string name="style_system_wallpaper_static">az android háttérképe látható</string>
 </resources>

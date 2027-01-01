@@ -177,4 +177,8 @@
     <string name="gestures_swipe_down_right">aşağı kaydır, sağ yarı</string>
     <string name="gestures_same">aşağı kaydır ile aynı</string>
     <string name="gestures_app">bir uygulama…</string>
+    <string name="style_system_wallpaper">sistem</string>
+    <string name="style_system_wallpaper_showing">android\'in canlı duvar kağıdı gösteriliyor</string>
+    <string name="style_system_wallpaper_covered">android\'de canlı duvar kağıdı var; görmek için sistem\'i seç</string>
+    <string name="style_system_wallpaper_static">android duvar kağıdı gösteriliyor</string>
 </resources>

@@ -227,4 +227,8 @@
     <string name="gestures_same">same as swipe down</string>
     <!-- The last gesture choice: opens a list to pick an app from -->
     <string name="gestures_app">an app…</string>
+    <string name="style_system_wallpaper">system</string>
+    <string name="style_system_wallpaper_showing">showing android\'s live wallpaper</string>
+    <string name="style_system_wallpaper_covered">android has a live wallpaper; select system to show it</string>
+    <string name="style_system_wallpaper_static">showing android\'s wallpaper</string>
 </resources>
