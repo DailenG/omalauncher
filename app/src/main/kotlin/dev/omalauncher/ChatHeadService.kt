@@ -1,7 +1,12 @@
 package dev.omalauncher
 
 import dev.omalauncher.overlay.ChatHeadController
+import dev.omalauncher.overlay.ChatHeadEyes
+import dev.omalauncher.overlay.ChatHeadIcon
 import dev.omalauncher.overlay.ChatHeadStore
+import dev.omalauncher.overlay.ChatHeadVisibility
+import dev.omalauncher.graphics.decodeIcon
+import dev.omalauncher.system.registerNotExported
 import dev.omalauncher.ui.overlay.ChatHeadBubbleView
 import dev.omalauncher.ui.overlay.ChatHeadPanelView
 
@@ -12,7 +17,10 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.Bitmap
 import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -26,6 +34,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsets
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
@@ -52,6 +61,24 @@ class ChatHeadService : Service(), ChatHeadController.ServiceHooks {
     private var menuView: View? = null
 
     private var snapAnimator: ValueAnimator? = null
+
+    private var insetWatcher: View? = null
+    private var screenReceiver: BroadcastReceiver? = null
+    private var statusBarVisible = true
+    private var screenOn = true
+    private var autoHidden = false
+    private var foregroundPackage: String? = null
+    private var loadedIconKey: String? = null
+
+    private val foregroundPoll =
+        object : Runnable {
+            override fun run() {
+                val apps = runtime.chatHead.store.hiddenApps
+                foregroundPackage = if (apps.isEmpty()) null else ScreenAgent.foregroundPackage()
+                applyAutoHide()
+                if (apps.isNotEmpty()) main.postDelayed(this, FOREGROUND_POLL_MS)
+            }
+        }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -86,6 +113,8 @@ class ChatHeadService : Service(), ChatHeadController.ServiceHooks {
         runtime.chatHead.running = true
         runtime.chatHead.serviceHooks = this
         ensureBubbleShown()
+        startWatchers()
+        refreshAppearance()
         return START_STICKY
     }
 
@@ -95,6 +124,7 @@ class ChatHeadService : Service(), ChatHeadController.ServiceHooks {
         removePanel()
         removeDismissTarget()
         removeBubble()
+        stopWatchers()
         if (runtime.chatHead.serviceHooks === this) runtime.chatHead.serviceHooks = null
         runtime.chatHead.expanded = false
         runtime.chatHead.running = false
@@ -122,6 +152,119 @@ class ChatHeadService : Service(), ChatHeadController.ServiceHooks {
 
     override fun onWindowListChanged() {
         panelView?.refreshBinding()
+        loadAppIcon()
+    }
+
+    override fun refreshAppearance() {
+        val bubble = bubbleView
+        val store = runtime.chatHead.store
+        bubble?.setEyes(store.eyesEnabled, store.eyeStyle)
+        loadAppIcon()
+        main.removeCallbacks(foregroundPoll)
+        main.post(foregroundPoll)
+        applyAutoHide()
+    }
+
+    private fun loadAppIcon() {
+        val key = runtime.chatHead.pinnedApp + "|" + runtime.chatHead.pinnedCommand
+        if (key == loadedIconKey) return
+        loadedIconKey = key
+        val rootfs = runtime.chatHead.rootfs()
+        val app = runtime.chatHead.pinnedApp
+        val command = runtime.chatHead.pinnedCommand
+        Thread {
+            val file = runCatching { ChatHeadIcon.resolve(rootfs, app, command) }.getOrNull()
+            val bitmap: Bitmap? = file?.let { runCatching { decodeIcon(it, ICON_DECODE_PX) }.getOrNull() }
+            android.util.Log.i("chathead", "bubble icon app=$app file=${file?.path ?: "none"} decoded=${bitmap != null}")
+            main.post {
+                if (loadedIconKey != key) return@post
+                if (bitmap == null) loadedIconKey = null
+                bubbleView?.setAppIcon(bitmap)
+            }
+        }.start()
+    }
+
+    private fun startWatchers() {
+        if (insetWatcher == null) {
+            val watcher =
+                View(this).apply {
+                    setOnApplyWindowInsetsListener { v, insets ->
+                        statusBarVisible =
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                insets.isVisible(WindowInsets.Type.statusBars())
+                            } else {
+                                @Suppress("DEPRECATION")
+                                insets.systemWindowInsetTop > 0
+                            }
+                        applyAutoHide()
+                        v.onApplyWindowInsets(insets)
+                    }
+                }
+            val params =
+                WindowManager.LayoutParams(
+                    1,
+                    1,
+                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    PixelFormat.TRANSLUCENT,
+                ).apply {
+                    gravity = Gravity.TOP or Gravity.START
+                    alpha = 0f
+                }
+            runCatching { wm.addView(watcher, params) }.onSuccess {
+                insetWatcher = watcher
+                watcher.requestApplyInsets()
+            }
+        }
+        if (screenReceiver == null) {
+            screenReceiver =
+                registerNotExported(
+                    IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) },
+                ) {
+                    screenOn = it.action != Intent.ACTION_SCREEN_OFF
+                    updateAnimation()
+                }
+        }
+    }
+
+    private fun stopWatchers() {
+        main.removeCallbacks(foregroundPoll)
+        insetWatcher?.let { runCatching { wm.removeView(it) } }
+        insetWatcher = null
+        screenReceiver?.let { runCatching { unregisterReceiver(it) } }
+        screenReceiver = null
+    }
+
+    private fun applyAutoHide() {
+        val store = runtime.chatHead.store
+        val hide =
+            ChatHeadVisibility.hidden(
+                immersiveAutoHide = store.hideInImmersive,
+                statusBarVisible = statusBarVisible,
+                foregroundPackage = foregroundPackage,
+                hiddenApps = store.hiddenApps,
+            )
+        if (hide == autoHidden) {
+            updateAnimation()
+            return
+        }
+        autoHidden = hide
+        android.util.Log.i("chathead", "autoHide=$hide statusBarVisible=$statusBarVisible foreground=${foregroundPackage ?: "-"}")
+        if (hide) {
+            removeMenu()
+            removePanel()
+            removeDismissTarget()
+            bubbleView?.visibility = View.GONE
+        } else {
+            bubbleView?.visibility = View.VISIBLE
+        }
+        updateAnimation()
+    }
+
+    private fun updateAnimation() {
+        bubbleView?.setAnimating(screenOn && !autoHidden)
     }
 
     private fun screenSize(): Pair<Int, Int> {
@@ -183,6 +326,7 @@ class ChatHeadService : Service(), ChatHeadController.ServiceHooks {
                     startY = params.y
                     dragging = false
                     longPressed = false
+                    view.setDragging(false)
                     main.postDelayed(longPressRunnable, ViewConfiguration.getLongPressTimeout().toLong())
                     true
                 }
@@ -200,10 +344,23 @@ class ChatHeadService : Service(), ChatHeadController.ServiceHooks {
                         params.y = startY + dy.toInt()
                         runCatching { wm.updateViewLayout(view, params) }
                         view.inDismissZone = isBubbleInDismissZone(params, sizePx)
+                        val (sw, sh) = screenSize()
+                        view.setDragging(
+                            true,
+                            ChatHeadEyes.dragGaze(
+                                bubbleCenterX = params.x + sizePx / 2f,
+                                bubbleCenterY = params.y + sizePx / 2f,
+                                dragDx = dx,
+                                dragDy = dy,
+                                screenWidth = sw.toFloat(),
+                                screenHeight = sh.toFloat(),
+                            ),
+                        )
                     }
                     true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    view.setDragging(false)
                     main.removeCallbacks(longPressRunnable)
                     if (dragging) {
                         val shouldDismiss = event.actionMasked == MotionEvent.ACTION_UP && isBubbleInDismissZone(params, sizePx)
@@ -233,7 +390,10 @@ class ChatHeadService : Service(), ChatHeadController.ServiceHooks {
 
         bubbleView = view
         bubbleParams = params
+        if (autoHidden) view.visibility = View.GONE
         wm.addView(view, params)
+        loadedIconKey = null
+        refreshAppearance()
     }
 
     private fun snapBubbleToEdge(
@@ -592,5 +752,7 @@ class ChatHeadService : Service(), ChatHeadController.ServiceHooks {
         private const val DISMISS_SIZE_DP = 60
         private const val DISMISS_BOTTOM_MARGIN_DP = 44
         private const val DISMISS_RADIUS_DP = 68
+        private const val FOREGROUND_POLL_MS = 800L
+        private const val ICON_DECODE_PX = 256
     }
 }

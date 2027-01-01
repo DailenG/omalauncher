@@ -2,6 +2,7 @@ package dev.omalauncher.overlay
 
 import android.Manifest
 import android.content.Context
+import java.io.File
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
@@ -22,6 +23,7 @@ class ChatHeadController(
     private val ensureLinuxStarted: () -> Unit,
     private val isLinuxRunning: () -> Boolean,
     private val openSettingsPage: () -> Unit,
+    val rootfs: () -> File,
 ) {
     val store = ChatHeadStore(context)
     private val main = Handler(Looper.getMainLooper())
@@ -63,6 +65,8 @@ class ChatHeadController(
         fun collapse()
         fun pulse()
         fun onWindowListChanged()
+
+        fun refreshAppearance()
     }
 
     fun enable(): Boolean {
@@ -130,6 +134,11 @@ class ChatHeadController(
             pinnedCommand = store.pinnedCommand
         }
         main.post { serviceHooks?.onWindowListChanged() }
+        refreshAppearance()
+    }
+
+    fun refreshAppearance() {
+        main.post { serviceHooks?.refreshAppearance() }
     }
 
     fun addBot(
