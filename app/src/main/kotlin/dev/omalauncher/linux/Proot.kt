@@ -177,8 +177,10 @@ class Proot(
         script: String,
         keepChildren: Boolean,
     ): List<String> {
+        val hostname = GuestHostname.prepare(context, rootfs)
         return listOf(File(nativeDir, "libproot.so").path) +
             (if (keepChildren) emptyList() else listOf("--kill-on-exit")) +
+            listOf("-k", GuestHostname.kernelRelease(hostname)) +
             listOf("--link2symlink", "-0", "-r", rootfs.path) +
             procShim.binds.flatMap { (guest, host) -> listOf("-b", "${host.path}:$guest") } +
             listOf(
